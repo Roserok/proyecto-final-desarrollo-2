@@ -23,6 +23,10 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('returns 404 for an unknown route', () => {
+    return request(app.getHttpServer()).get('/ruta-inexistente').expect(404);
+  });
+
   afterEach(async () => {
     await app.close();
   });
