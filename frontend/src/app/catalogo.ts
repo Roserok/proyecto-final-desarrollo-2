@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -19,6 +19,8 @@ interface TipoCatalogo {
   styleUrl: './catalogo.css',
 })
 export class Catalogo implements OnInit {
+  constructor(private readonly changeDetector: ChangeDetectorRef) {}
+
   tipos: TipoCatalogo[] = [];
   opciones: TipoCatalogo[] = [];
   entrada = '';
@@ -32,6 +34,7 @@ export class Catalogo implements OnInit {
   async ngOnInit() {
     await this.buscar();
     this.opciones = [...this.tipos];
+    this.changeDetector.markForCheck();
   }
 
   async buscar() {
@@ -56,6 +59,7 @@ export class Catalogo implements OnInit {
       this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
     } finally {
       this.cargando = false;
+      this.changeDetector.markForCheck();
     }
   }
 }

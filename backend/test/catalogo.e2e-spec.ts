@@ -51,4 +51,40 @@ describe('Disponibilidad del catálogo con PostgreSQL', () => {
       ),
     ).toHaveLength(0);
   });
+
+  it('cuenta habitaciones libres y libera fechas al cancelar una reserva', async () => {
+    const tipo = await client.query<{ id: number }>(
+      'INSERT INTO tipos_habitacion (nombre, capacidad, tarifa_noche) VALUES ($1, 2, 100) RETURNING id',
+      ['Prueba disponibilidad ' + crypto.randomUUID()],
+    );
+    const id = tipo.rows[0].id;
+    const rooms = await client.query<{ id: number }>(
+      "INSERT INTO habitaciones (numero, tipo_id, estado) VALUES ($1, $3, 'Disponible'), ($2, $3, 'En mantenimiento') RETURNING id",
+      ['TEST-' + crypto.randomUUID(), 'TEST-' + crypto.randomUUID(), id],
+    );
+    const reserva = await client.query<{ id: number }>(
+      "INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado) VALUES ($1, '2027-05-10', '2027-05-12', 'Pendiente') RETURNING id",
+      [rooms.rows[0].id],
+    );
+    expect(
+      await controller.listar(
+        '2027-05-10',
+        '2027-05-12',
+        undefined,
+        String(id),
+      ),
+    ).toHaveLength(0);
+    await client.query(
+      "UPDATE reservas SET estado = 'Cancelada' WHERE id = $1",
+      [reserva.rows[0].id],
+    );
+    const disponible = await controller.listar(
+      '2027-05-10',
+      '2027-05-12',
+      undefined,
+      String(id),
+    );
+    expect(disponible).toHaveLength(1);
+    expect(disponible[0].habitaciones_disponibles).toBe(1);
+  });
 });

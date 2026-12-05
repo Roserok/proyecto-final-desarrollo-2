@@ -31,4 +31,28 @@ describe('Catálogo', () => {
     expect(component.error).toContain('fecha');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('actualiza la pantalla cuando termina una búsqueda asíncrona', async () => {
+    const sencilla = { id: 1, nombre: 'Sencilla', capacidad: 1, tarifa_noche: '120000',
+      amenidades: [], imagenes: [], habitaciones_disponibles: 5 };
+    const doble = { id: 2, nombre: 'Doble', capacidad: 2, tarifa_noche: '180000',
+      amenidades: [], imagenes: [], habitaciones_disponibles: 4 };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [sencilla, { ...doble, habitaciones_disponibles: 5 }] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [doble] });
+    vi.stubGlobal('fetch', fetchMock);
+    const fixture = TestBed.createComponent(Catalogo);
+    fixture.autoDetectChanges();
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Sencilla'));
+    fixture.componentInstance.tipo = '2';
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    await vi.waitFor(() =>
+      expect(fixture.nativeElement.querySelector('.tarjetas').textContent).toContain('4 disponibles'),
+    );
+    const text = fixture.nativeElement.querySelector('.tarjetas').textContent as string;
+    expect(text).toContain('Doble');
+    expect(text).toContain('4 disponibles');
+    expect(text).not.toContain('Sencilla');
+    expect(fixture.nativeElement.textContent).not.toContain('Consultando habitaciones');
+  });
 });
