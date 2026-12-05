@@ -49,3 +49,22 @@ docker compose exec db psql -U hotel_local -d hotel_bahia -c "SELECT t.nombre, c
 docker compose stop db
 ```
 
+## Publicación de versiones
+
+El proyecto utiliza versionado semántico con etiquetas como `v0.1.0`.
+Antes de cada entrega, registra los cambios en `CHANGELOG.md`, integra la
+versión en `main` y crea y sube una etiqueta sobre el commit de la entrega:
+
+```bash
+git switch main
+git pull --ff-only
+git tag -a v0.2.0 -m "Segunda entrega"
+git push origin v0.2.0
+```
+
+La etiqueta activa GitHub Actions, que publica una release con notas generadas,
+un ZIP del código registrado en Git y `SHA256SUMS.txt`. Comprueba el resultado
+en la sección Releases de GitHub. Las etiquetas existentes, incluida `v0.1.0`,
+no activan este flujo de forma retroactiva. El proyecto debe contar con al menos
+tres releases durante su desarrollo.
+
