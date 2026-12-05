@@ -1,0 +1,35 @@
+<section aria-labelledby="titulo-catalogo">
+  <h1 id="titulo-catalogo">Habitaciones del Hotel Bahía</h1>
+  <form (ngSubmit)="buscar()">
+    <label>Entrada <input type="date" name="entrada" [(ngModel)]="entrada"></label>
+    <label>Salida <input type="date" name="salida" [(ngModel)]="salida"></label>
+    <label>Huéspedes <input type="number" name="huespedes" min="1" step="1" [(ngModel)]="huespedes"></label>
+    <label>Tipo
+      <select name="tipo" [(ngModel)]="tipo">
+        <option value="">Todos</option>
+        @for (opcion of opciones; track opcion.id) { <option [value]="opcion.id">{{ opcion.nombre }}</option> }
+      </select>
+    </label>
+    <label>Precio máximo por noche <input type="number" name="precio" min="0" step="0.01" [(ngModel)]="precioMaximo"></label>
+    <button type="submit" [disabled]="cargando">Buscar</button>
+  </form>
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (cargando) { <p role="status">Consultando habitaciones...</p> }
+  @if (!cargando && !error && tipos.length === 0) { <p>No hay habitaciones disponibles con estos filtros.</p> }
+  <div class="tarjetas">
+    @for (tipoHabitacion of tipos; track tipoHabitacion.id) {
+      <article>
+        @if (tipoHabitacion.imagenes.length) {
+          <img [src]="tipoHabitacion.imagenes[0]" [alt]="'Habitación ' + tipoHabitacion.nombre">
+        } @else { <div class="sin-imagen">Imagen no disponible</div> }
+        <div class="detalle">
+          <h2>{{ tipoHabitacion.nombre }}</h2>
+          <p>Hasta {{ tipoHabitacion.capacidad }} huéspedes</p>
+          <p>{{ tipoHabitacion.tarifa_noche | currency:'COP':'symbol-narrow':'1.0-2' }} por noche</p>
+          <p>{{ tipoHabitacion.habitaciones_disponibles }} disponibles</p>
+          <p>Amenidades: {{ tipoHabitacion.amenidades.join(', ') || 'Sin amenidades registradas' }}</p>
+        </div>
+      </article>
+    }
+  </div>
+</section>
