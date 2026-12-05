@@ -1,0 +1,54 @@
+import { Client } from 'pg';
+import { CatalogoController } from '../src/catalogo.controller';
+import { DatabaseService } from '../src/database.service';
+
+describe('Disponibilidad del catálogo con PostgreSQL', () => {
+  const client = new Client();
+  const controller = new CatalogoController({
+    pool: client,
+  } as unknown as DatabaseService);
+
+  beforeAll(async () => {
+    await client.connect();
+    await client.query('BEGIN');
+  });
+
+  afterAll(async () => {
+    await client.query('ROLLBACK');
+    await client.end();
+  });
+
+  it('excluye reservas que se solapan y permite las fechas contiguas', async () => {
+    const tipo = await client.query<{ id: number }>(
+      'INSERT INTO tipos_habitacion (nombre, capacidad, tarifa_noche) VALUES ($1, 2, 100) RETURNING id',
+      ['Prueba catálogo ' + crypto.randomUUID()],
+    );
+    const id = tipo.rows[0].id;
+    const room = await client.query<{ id: number }>(
+      'INSERT INTO habitaciones (numero, tipo_id) VALUES ($1, $2) RETURNING id',
+      ['TEST-' + crypto.randomUUID(), id],
+    );
+    await client.query(
+      "INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado) VALUES ($1, '2027-04-10', '2027-04-12', 'Confirmada')",
+      [room.rows[0].id],
+    );
+    expect(
+      await controller.listar('2027-04-11', '2027-04-13', '2', String(id)),
+    ).toHaveLength(0);
+    expect(
+      await controller.listar('2027-04-12', '2027-04-13', '2', String(id)),
+    ).toHaveLength(1);
+    expect(
+      await controller.listar('2027-04-12', '2027-04-13', '3', String(id)),
+    ).toHaveLength(0);
+    expect(
+      await controller.listar(
+        '2027-04-12',
+        '2027-04-13',
+        '2',
+        String(id),
+        '99',
+      ),
+    ).toHaveLength(0);
+  });
+});

@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Catalogo } from './catalogo';
 
 interface Tipo { id: number; nombre: string; capacidad: number; tarifa_noche: number | string; amenidades: string[]; imagenes: string[] }
 interface Habitacion { id: number; numero: string; tipo_id: number; estado: string; tipo_nombre: string }
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, Catalogo],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

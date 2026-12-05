@@ -12,6 +12,6 @@ describe('App', () => {
   it('muestra la interfaz de inventario', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Inventario');
+    expect((fixture.nativeElement as HTMLElement).querySelector('main > h1')?.textContent).toContain('Inventario');
   });
 });
