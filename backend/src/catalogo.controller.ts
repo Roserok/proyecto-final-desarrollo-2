@@ -51,7 +51,19 @@ export class CatalogoController {
               COUNT(h.id)::integer AS habitaciones_disponibles
        FROM tipos_habitacion t
        JOIN habitaciones h ON h.tipo_id = t.id
-       WHERE h.estado = 'Disponible'
+       WHERE (
+         h.estado = 'Disponible'
+         OR (
+           h.estado = 'Ocupada'
+           AND $4::date IS NOT NULL
+           AND EXISTS (
+             SELECT 1 FROM reservas actual
+             WHERE actual.habitacion_id = h.id
+               AND actual.estado = 'En curso'
+               AND actual.fecha_salida <= $4::date
+           )
+         )
+       )
          AND ($1::integer IS NULL OR t.capacidad >= $1)
          AND ($2::integer IS NULL OR t.id = $2)
          AND ($3::numeric IS NULL OR t.tarifa_noche <= $3)
