@@ -32,6 +32,84 @@ describe('Catálogo', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('pide fechas y huéspedes antes de mostrar habitaciones', async () => {
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    await component.seleccionarTipo({
+      id: 1, nombre: 'Doble', capacidad: 2, tarifa_noche: '180000',
+      amenidades: [], imagenes: [], habitaciones_disponibles: 1,
+    });
+    expect(component.error).toContain('huéspedes');
+  });
+
+  it('consulta y permite seleccionar las habitaciones disponibles', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ id: 12, numero: '201', tipo_id: 1, noches: 2, noches_temporada_alta: 1, subtotal: '360000.00', recargo: '36000.00', total: '396000.00' }] });
+    vi.stubGlobal('fetch', fetchMock);
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.entrada = '2027-01-01';
+    component.salida = '2027-01-03';
+    component.huespedes = 2;
+    await component.seleccionarTipo({
+      id: 1, nombre: 'Doble', capacidad: 2, tarifa_noche: '180000',
+      amenidades: [], imagenes: [], habitaciones_disponibles: 1,
+    });
+    expect(component.habitaciones[0].numero).toBe('201');
+    component.habitacionSeleccionada = '12';
+    expect(component.habitacionElegida?.total).toBe('396000.00');
+    expect(String(fetchMock.mock.calls[0][0])).toContain('habitaciones-disponibles?');
+    component.limpiarSeleccion();
+    expect(component.habitacionElegida).toBeUndefined();
+    expect(component.tipoSeleccionado).toBeNull();
+  });
+
+  it('muestra el código y total de la reserva confirmada', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ codigo: 'codigo-prueba', total: '396000.00', estado: 'Confirmada' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.entrada = '2027-11-30';
+    component.salida = '2027-12-02';
+    component.huespedes = 2;
+    component.nombreHuesped = 'Ana';
+    component.habitaciones = [{
+      id: 12, numero: '201', tipo_id: 1, noches: 2,
+      noches_temporada_alta: 1, subtotal: '360000.00', recargo: '36000.00', total: '396000.00',
+    }];
+    component.habitacionSeleccionada = '12';
+    await component.confirmarReserva();
+    expect(component.confirmacion).toEqual({ codigo: 'codigo-prueba', total: '396000.00', estado: 'Confirmada' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      habitacionId: 12, nombreHuesped: 'Ana', huespedes: 2,
+    });
+  });
+
+  it('muestra el cargo antes de cancelar y envía el importe aceptado', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ estado: 'Confirmada', cargo: '20000.00' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ estado: 'Cancelada', cargo: '20000.00' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.codigoCancelacion = 'codigo-prueba';
+    await component.consultarCancelacion();
+    expect(component.propuestaCancelacion?.cargo).toBe('20000.00');
+    await component.cancelarReserva();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ cargoAceptado: '20000.00' });
+    expect(component.resultadoCancelacion).toEqual({ estado: 'Cancelada', cargo: '20000.00' });
+  });
+
+  it('muestra el estado devuelto al gestionar una reserva', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ estado: 'En curso' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.codigoGestion = 'codigo-prueba';
+    await component.gestionarReserva('iniciar');
+    expect(component.estadoGestion).toBe('En curso');
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/iniciar');
+  });
+
   it('actualiza la pantalla cuando termina una búsqueda asíncrona', async () => {
     const sencilla = { id: 1, nombre: 'Sencilla', capacidad: 1, tarifa_noche: '120000',
       amenidades: [], imagenes: [], habitaciones_disponibles: 5 };
