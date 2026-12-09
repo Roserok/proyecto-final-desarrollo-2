@@ -7,11 +7,15 @@ import {
   NotFoundException,
   Param,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { DatabaseService } from './database.service';
 import { HabitacionesDisponiblesController } from './habitaciones-disponibles.controller';
 import { CodigoReservaPipe } from './codigo-reserva.pipe';
+import { AuthGuard, ReservaPropia, Roles } from './auth.guard';
+import type { SolicitudAutenticada } from './auth.guard';
 
 type Solicitud = {
   habitacionId: number;
@@ -23,11 +27,12 @@ type Solicitud = {
 };
 
 @Controller('reservas')
+@UseGuards(AuthGuard)
 export class ReservasController {
   constructor(private readonly db: DatabaseService) {}
 
   @Post()
-  async crear(@Body() solicitud: Solicitud) {
+  async crear(@Body() solicitud: Solicitud, @Req() req: SolicitudAutenticada) {
     if (
       !solicitud ||
       !Number.isSafeInteger(solicitud.habitacionId) ||
@@ -82,8 +87,8 @@ export class ReservasController {
 
       const resultado = await client.query<Record<string, unknown>>(
         `INSERT INTO reservas (codigo_corto, habitacion_id, fecha_entrada, fecha_salida, estado,
-          nombre_huesped, huespedes, tarifa_noche, subtotal, recargo, total)
-         VALUES ($11, $1, $2, $3, $10, $4, $5, $6, $7, $8, $9)
+          nombre_huesped, huespedes, tarifa_noche, subtotal, recargo, total, usuario_id)
+         VALUES ($11, $1, $2, $3, $10, $4, $5, $6, $7, $8, $9, $12)
          RETURNING id, codigo_corto AS codigo, habitacion_id, fecha_entrada, fecha_salida, estado,
                    nombre_huesped, huespedes, tarifa_noche, subtotal, recargo, total`,
         [
@@ -101,6 +106,7 @@ export class ReservasController {
             randomBytes(12),
             (byte) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[byte & 31],
           ).join(''),
+          req.usuario.id,
         ],
       );
       await client.query('COMMIT');
@@ -118,6 +124,7 @@ export class ReservasController {
   }
 
   @Post(':codigo/confirmar')
+  @ReservaPropia()
   async confirmar(@Param('codigo', new CodigoReservaPipe()) codigo: string) {
     const client = await this.db.pool.connect();
     try {
@@ -160,11 +167,13 @@ export class ReservasController {
   }
 
   @Post(':codigo/iniciar')
+  @Roles('administrador', 'recepcionista')
   async iniciar(@Param('codigo', new CodigoReservaPipe()) codigo: string) {
     return this.cambiarEstancia(codigo, 'iniciar');
   }
 
   @Post(':codigo/finalizar')
+  @Roles('administrador', 'recepcionista')
   async finalizar(@Param('codigo', new CodigoReservaPipe()) codigo: string) {
     return this.cambiarEstancia(codigo, 'finalizar');
   }
@@ -232,6 +241,7 @@ export class ReservasController {
   }
 
   @Get(':codigo/cancelacion')
+  @ReservaPropia()
   async consultarCancelacion(
     @Param('codigo', new CodigoReservaPipe()) codigo: string,
   ) {
@@ -260,6 +270,7 @@ export class ReservasController {
   }
 
   @Post(':codigo/cancelar')
+  @ReservaPropia()
   async cancelar(
     @Param('codigo', new CodigoReservaPipe()) codigo: string,
     @Body() body: { cargoAceptado: string },

@@ -10,8 +10,10 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
 import { DatabaseService } from './database.service';
+import { AuthGuard, Roles } from './auth.guard';
 
 type Tipo = {
   nombre: string;
@@ -23,6 +25,8 @@ type Tipo = {
 type Habitacion = { numero: string; tipo_id: number; estado: string };
 
 @Controller('inventario')
+@UseGuards(AuthGuard)
+@Roles('administrador', 'recepcionista')
 export class InventarioController {
   constructor(private readonly db: DatabaseService) {}
 

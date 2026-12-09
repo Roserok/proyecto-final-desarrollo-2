@@ -1,5 +1,20 @@
 <main>
+  <section aria-labelledby="titulo-acceso">
+    <h1 id="titulo-acceso">Acceso</h1>
+    @if (auth.usuario(); as usuario) {
+      <p>Sesión iniciada: {{ usuario.email }} ({{ usuario.rol }})</p>
+      <button type="button" (click)="salir()">Cerrar sesión</button>
+    } @else {
+      <label>Correo <input type="email" [(ngModel)]="email" autocomplete="email"></label>
+      <label>Contraseña <input type="password" [(ngModel)]="clave" autocomplete="current-password"></label>
+      <button type="button" (click)="acceso('login')">Iniciar sesión</button>
+      <button type="button" (click)="acceso('registro')">Crear cuenta de huésped</button>
+    }
+    @if (errorAcceso) { <p role="alert">{{ errorAcceso }}</p> }
+    @if (mensajeAcceso) { <p role="status">{{ mensajeAcceso }}</p> }
+  </section>
   <app-catalogo />
+  @if (auth.personal()) {
   <h1>Inventario de habitaciones</h1>
   @if (error) { <p role="alert">{{ error }}</p> }
   @if (mensaje) { <p role="status">{{ mensaje }}</p> }
@@ -52,4 +67,5 @@
       } @empty { <li>No hay habitaciones registradas.</li> }
     </ul>
   </section>
+  }
 </main>

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Catalogo } from './catalogo';
+import { Auth } from './auth';
 
 interface Tipo { id: number; nombre: string; capacidad: number; tarifa_noche: number | string; amenidades: string[]; imagenes: string[] }
 interface Habitacion { id: number; numero: string; tipo_id: number; estado: string; tipo_nombre: string }
@@ -12,6 +13,11 @@ interface Habitacion { id: number; numero: string; tipo_id: number; estado: stri
   styleUrl: './app.css',
 })
 export class App implements OnInit {
+  constructor(public readonly auth: Auth, private readonly detector: ChangeDetectorRef) {}
+  email = '';
+  clave = '';
+  mensajeAcceso = '';
+  errorAcceso = '';
   tipos: Tipo[] = [];
   habitaciones: Habitacion[] = [];
   estados = ['Disponible', 'Ocupada', 'En limpieza', 'En mantenimiento'];
@@ -22,11 +28,24 @@ export class App implements OnInit {
   tipo = { nombre: '', capacidad: 1, tarifa_noche: 0, amenidades: '', imagenes: '' };
   habitacion = { numero: '', tipo_id: 0, estado: 'Disponible' };
 
-  ngOnInit() { void this.cargar(); }
+  ngOnInit() { if (this.auth.personal()) void this.cargar(); }
+
+  async acceso(accion: 'registro' | 'login') {
+    this.errorAcceso = ''; this.mensajeAcceso = '';
+    try {
+      await this.auth.enviar(accion, this.email, this.clave);
+      this.clave = '';
+      if (accion === 'registro') this.mensajeAcceso = 'Cuenta creada. Ahora inicia sesión.';
+      else if (this.auth.personal()) await this.cargar();
+    } catch (error) { this.errorAcceso = this.descripcion(error); }
+    finally { this.detector.markForCheck(); }
+  }
+
+  salir() { this.auth.salir(); this.tipos = []; this.habitaciones = []; this.mensaje = ''; this.error = ''; }
 
   async solicitud(ruta: string, method = 'GET', body?: unknown) {
     const response = await fetch('http://localhost:3000/inventario/' + ruta, {
-      method, headers: { 'Content-Type': 'application/json' },
+      method, headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data: unknown = await response.json();

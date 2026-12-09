@@ -9,9 +9,10 @@ describe('App', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('muestra la interfaz de inventario', async () => {
+  it('muestra el acceso y mantiene oculto el inventario sin sesión', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('main > h1')?.textContent).toContain('Inventario');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Acceso');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Inventario de habitaciones');
   });
 });
