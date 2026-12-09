@@ -12,6 +12,12 @@ interface TipoCatalogo {
   habitaciones_disponibles: number;
 }
 
+interface HabitacionDisponible {
+  id: number; numero: string; tipo_id: number;
+  noches: number; noches_temporada_alta: number;
+  subtotal: string; recargo: string; total: string;
+}
+
 @Component({
   selector: 'app-catalogo',
   imports: [CommonModule, FormsModule],
@@ -30,6 +36,26 @@ export class Catalogo implements OnInit {
   precioMaximo: number | null = null;
   error = '';
   cargando = false;
+  habitaciones: HabitacionDisponible[] = [];
+  tipoSeleccionado: string | null = null;
+  habitacionSeleccionada = '';
+  cargandoHabitaciones = false;
+  nombreHuesped = '';
+  reservando = false;
+  confirmacion: { codigo: string; total: string; estado: string } | null = null;
+  codigoCancelacion = '';
+  propuestaCancelacion: { estado: string; cargo: string } | null = null;
+  resultadoCancelacion: { estado: string; cargo: string } | null = null;
+  procesandoCancelacion = false;
+  guardarPendiente = false;
+  codigoGestion = '';
+  estadoGestion = '';
+  procesandoGestion = false;
+  private consultaHabitaciones = 0;
+
+  get habitacionElegida(): HabitacionDisponible | undefined {
+    return this.habitaciones.find(habitacion => String(habitacion.id) === this.habitacionSeleccionada);
+  }
 
   async ngOnInit() {
     await this.buscar();
@@ -39,6 +65,7 @@ export class Catalogo implements OnInit {
 
   async buscar() {
     this.error = '';
+    this.limpiarSeleccion();
     if ((this.entrada && !this.salida) || (!this.entrada && this.salida) ||
         (this.entrada && this.salida && this.entrada >= this.salida)) {
       this.error = 'Selecciona una fecha de entrada y una salida posterior.';
@@ -59,6 +86,139 @@ export class Catalogo implements OnInit {
       this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
     } finally {
       this.cargando = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  async seleccionarTipo(tipo: TipoCatalogo) {
+    this.error = '';
+    if (!this.entrada || !this.salida || this.entrada >= this.salida || !this.huespedes || this.huespedes < 1) {
+      this.error = 'Selecciona entrada, salida y cantidad de huéspedes antes de elegir habitación.';
+      return;
+    }
+    this.tipoSeleccionado = tipo.nombre;
+    const consulta = ++this.consultaHabitaciones;
+    this.habitaciones = [];
+    this.habitacionSeleccionada = '';
+    this.cargandoHabitaciones = true;
+    const params = new URLSearchParams({ tipo: String(tipo.id), entrada: this.entrada,
+      salida: this.salida, huespedes: String(this.huespedes) });
+    try {
+      const response = await fetch('http://localhost:3000/habitaciones-disponibles?' + params);
+      if (!response.ok) throw new Error('No se pudieron consultar las habitaciones.');
+      const habitaciones = await response.json() as HabitacionDisponible[];
+      if (consulta === this.consultaHabitaciones) this.habitaciones = habitaciones;
+    } catch (error) {
+      if (consulta === this.consultaHabitaciones)
+        this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally {
+      if (consulta === this.consultaHabitaciones) this.cargandoHabitaciones = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  limpiarSeleccion() {
+    this.consultaHabitaciones++;
+    this.tipoSeleccionado = null;
+    this.habitaciones = [];
+    this.habitacionSeleccionada = '';
+    this.cargandoHabitaciones = false;
+  }
+
+  async confirmarReserva() {
+    if (!this.habitacionElegida || !this.nombreHuesped.trim() || !this.huespedes) {
+      this.error = 'Selecciona una habitación e indica el nombre del huésped.';
+      return;
+    }
+    this.reservando = true;
+    this.error = '';
+    try {
+      const response = await fetch('http://localhost:3000/reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          habitacionId: this.habitacionElegida.id,
+          nombreHuesped: this.nombreHuesped,
+          huespedes: this.huespedes,
+          entrada: this.entrada,
+          salida: this.salida,
+          estadoInicial: this.guardarPendiente ? 'Pendiente' : 'Confirmada',
+        }),
+      });
+      const data = await response.json() as { codigo?: string; total?: string; estado?: string; message?: string };
+      if (!response.ok) throw new Error(data.message || 'No se pudo crear la reserva.');
+      if (!data.codigo || !data.total || !data.estado) throw new Error('El servidor no devolvió la reserva.');
+      this.confirmacion = { codigo: data.codigo, total: data.total, estado: data.estado };
+      this.limpiarSeleccion();
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally {
+      this.reservando = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  async consultarCancelacion() {
+    this.error = '';
+    this.propuestaCancelacion = null;
+    this.resultadoCancelacion = null;
+    this.procesandoCancelacion = true;
+    try {
+      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelacion');
+      const data = await response.json() as { estado?: string; cargo?: string; message?: string };
+      if (!response.ok) throw new Error(data.message || 'No se pudo consultar la reserva.');
+      if (!data.estado || data.cargo === undefined) throw new Error('El servidor no devolvió el cargo.');
+      this.propuestaCancelacion = { estado: data.estado, cargo: data.cargo };
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally {
+      this.procesandoCancelacion = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  async cancelarReserva() {
+    if (!this.propuestaCancelacion || this.procesandoCancelacion) return;
+    this.procesandoCancelacion = true;
+    this.error = '';
+    try {
+      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cargoAceptado: this.propuestaCancelacion.cargo }),
+      });
+      const data = await response.json() as { estado?: string; cargo?: string; message?: string };
+      if (!response.ok) {
+        this.propuestaCancelacion = null;
+        throw new Error(data.message || 'No se pudo cancelar la reserva.');
+      }
+      if (!data.estado || data.cargo === undefined) throw new Error('El servidor no devolvió la cancelación.');
+      this.resultadoCancelacion = { estado: data.estado, cargo: data.cargo };
+      this.propuestaCancelacion = null;
+      await this.buscar();
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally {
+      this.procesandoCancelacion = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  async gestionarReserva(accion: 'confirmar' | 'iniciar' | 'finalizar') {
+    if (!this.codigoGestion.trim() || this.procesandoGestion) return;
+    this.procesandoGestion = true;
+    this.error = '';
+    this.estadoGestion = '';
+    try {
+      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/' + accion, { method: 'POST' });
+      const data = await response.json() as { estado?: string; message?: string };
+      if (!response.ok) throw new Error(data.message || 'No se pudo actualizar la reserva.');
+      if (!data.estado) throw new Error('El servidor no devolvió el estado.');
+      this.estadoGestion = data.estado;
+      await this.buscar();
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally {
+      this.procesandoGestion = false;
       this.changeDetector.markForCheck();
     }
   }
