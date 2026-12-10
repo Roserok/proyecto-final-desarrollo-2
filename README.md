@@ -21,7 +21,7 @@ Se necesita Node.js 24.15 o posterior de la versión 24, npm y Docker con Compos
 node backend/db/init-local.mjs
 ```
 
-El archivo `.env` queda fuera de Git. Conserva la contraseña para volver a conectar con el mismo volumen. Si el puerto 5432 está ocupado, cambia `PGPORT` en ese archivo. En la primera terminal:
+El archivo `.env` queda fuera de Git y contiene una contraseña de PostgreSQL y una clave JWT generadas para el entorno local. Conserva la contraseña para volver a conectar con el mismo volumen. Si el puerto 5432 está ocupado, cambia `PGPORT` en ese archivo. Si ya tienes un `.env` anterior sin `JWT_SECRET`, agrega una clave aleatoria de al menos 32 caracteres sin cambiar la contraseña de PostgreSQL. El comando de inicialización no sobrescribe un `.env` existente. En la primera terminal:
 
 ```bash
 docker compose up -d --wait db
