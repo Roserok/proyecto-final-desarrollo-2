@@ -42,6 +42,14 @@ El backend escucha en `http://localhost:3000` y comprueba la conexión a Postgre
 
 Las migraciones se aplican una sola vez. En una base nueva la semilla crea tres tipos (Sencilla, Doble y Familiar) con cinco habitaciones por tipo. Las tarifas son valores de ejemplo en COP por noche. Repetir la semilla conserva los registros existentes.
 
+## Imagen del backend
+
+Desde la raíz, construye la imagen con `docker build -t hotel-bahia-backend:local backend`. La imagen ejecuta el backend como usuario sin privilegios y comprueba `/health`, que responde correctamente cuando PostgreSQL está disponible.
+
+La API necesita `JWT_SECRET` y las variables de conexión de PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`). Pásalas al ejecutar el contenedor, sin incluirlas en la imagen. Para conectarse a PostgreSQL en la red de Compose, usa `PGHOST=db` y `PGPORT=5432`; el puerto del backend es `3000` por defecto y se puede cambiar con `PORT`.
+
+Antes de iniciar la API con una base nueva, ejecuta las migraciones con `node db/run.mjs migrate` dentro de un contenedor de esta imagen conectado a la base y con las mismas variables. Para cargar los datos de ejemplo, usa `node db/run.mjs seed`. La integración de los tres servicios en Compose corresponde a la tarea #28.
+
 Desde la raíz puedes verificar la distribución y después detener PostgreSQL conservando los datos:
 
 ```bash
