@@ -44,7 +44,7 @@ export class App implements OnInit {
   salir() { this.auth.salir(); this.tipos = []; this.habitaciones = []; this.mensaje = ''; this.error = ''; }
 
   async solicitud(ruta: string, method = 'GET', body?: unknown) {
-    const response = await fetch('http://localhost:3000/inventario/' + ruta, {
+    const response = await fetch(window.location.origin + '/api/inventario/' + ruta, {
       method, headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

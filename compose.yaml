@@ -15,5 +15,40 @@ services:
       timeout: 3s
       retries: 15
 
+  preparar-db:
+    image: hotel-bahia-backend:local
+    build: ./backend
+    environment: &backend-env
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${PGUSER:?Configura PGUSER en .env}
+      PGPASSWORD: ${PGPASSWORD:?Configura PGPASSWORD en .env}
+      PGDATABASE: ${PGDATABASE:?Configura PGDATABASE en .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "node db/run.mjs migrate && node db/run.mjs seed"]
+    restart: "no"
+
+  backend:
+    image: hotel-bahia-backend:local
+    environment:
+      <<: *backend-env
+      JWT_SECRET: ${JWT_SECRET:-}
+      PORT: 3000
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      preparar-db:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   hotel_data:
