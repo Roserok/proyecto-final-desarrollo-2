@@ -6,16 +6,30 @@ import { DatabaseService } from './database.service';
 import { CatalogoController } from './catalogo.controller';
 import { HabitacionesDisponiblesController } from './habitaciones-disponibles.controller';
 import { ReservasController } from './reservas.controller';
+import { JwtModule } from '@nestjs/jwt';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { AuthGuard } from './auth.guard';
 
 @Module({
-  imports: [],
+  imports: [
+    JwtModule.registerAsync({
+      useFactory: () => {
+        const secret = process.env.JWT_SECRET;
+        if (!secret || secret.length < 32)
+          throw new Error('Configura JWT_SECRET con al menos 32 caracteres.');
+        return { secret, signOptions: { expiresIn: '8h' } };
+      },
+    }),
+  ],
   controllers: [
     AppController,
     InventarioController,
     CatalogoController,
     HabitacionesDisponiblesController,
     ReservasController,
+    AuthController,
   ],
-  providers: [AppService, DatabaseService],
+  providers: [AppService, DatabaseService, AuthService, AuthGuard],
 })
 export class AppModule {}

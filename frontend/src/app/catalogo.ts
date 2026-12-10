@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Auth } from './auth';
 
 interface TipoCatalogo {
   id: number;
@@ -25,7 +26,7 @@ interface HabitacionDisponible {
   styleUrl: './catalogo.css',
 })
 export class Catalogo implements OnInit {
-  constructor(private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(private readonly changeDetector: ChangeDetectorRef, public readonly auth: Auth) {}
 
   tipos: TipoCatalogo[] = [];
   opciones: TipoCatalogo[] = [];
@@ -135,7 +136,7 @@ export class Catalogo implements OnInit {
     try {
       const response = await fetch('http://localhost:3000/reservas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
         body: JSON.stringify({
           habitacionId: this.habitacionElegida.id,
           nombreHuesped: this.nombreHuesped,
@@ -164,7 +165,7 @@ export class Catalogo implements OnInit {
     this.resultadoCancelacion = null;
     this.procesandoCancelacion = true;
     try {
-      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelacion');
+      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelacion', { headers: this.auth.cabeceras() });
       const data = await response.json() as { estado?: string; cargo?: string; message?: string };
       if (!response.ok) throw new Error(data.message || 'No se pudo consultar la reserva.');
       if (!data.estado || data.cargo === undefined) throw new Error('El servidor no devolvió el cargo.');
@@ -183,7 +184,7 @@ export class Catalogo implements OnInit {
     this.error = '';
     try {
       const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelar', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
         body: JSON.stringify({ cargoAceptado: this.propuestaCancelacion.cargo }),
       });
       const data = await response.json() as { estado?: string; cargo?: string; message?: string };
@@ -209,7 +210,7 @@ export class Catalogo implements OnInit {
     this.error = '';
     this.estadoGestion = '';
     try {
-      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/' + accion, { method: 'POST' });
+      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/' + accion, { method: 'POST', headers: this.auth.cabeceras() });
       const data = await response.json() as { estado?: string; message?: string };
       if (!response.ok) throw new Error(data.message || 'No se pudo actualizar la reserva.');
       if (!data.estado) throw new Error('El servidor no devolvió el estado.');

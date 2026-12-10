@@ -74,6 +74,7 @@ jobs:
       PGPORT: 5432
       PGDATABASE: hotel_test
       PGUSER: postgres
+      JWT_SECRET: 'clave-exclusiva-para-pruebas-automaticas-ci'
     defaults:
       run:
         working-directory: backend

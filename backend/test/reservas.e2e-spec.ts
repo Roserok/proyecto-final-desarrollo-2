@@ -5,6 +5,8 @@ import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { DatabaseService } from '../src/database.service';
 import { randomBytes } from 'node:crypto';
+import { AuthGuard, SolicitudAutenticada } from '../src/auth.guard';
+import { ExecutionContext } from '@nestjs/common';
 
 const codigoPrueba = () =>
   Array.from(
@@ -18,14 +20,32 @@ describe('Creación de reservas', () => {
   let tipoId: number;
   let habitacionId: number;
   let mantenimientoId: number;
+  let usuarioId: number;
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<SolicitudAutenticada>().usuario = {
+            id: usuarioId,
+            email: 'test@example.com',
+            rol: 'administrador',
+          };
+          return true;
+        },
+      })
+      .compile();
     app = module.createNestApplication();
     await app.init();
     db = app.get(DatabaseService);
+    const usuario = await db.pool.query<{ id: number }>(
+      "INSERT INTO usuarios (email, clave_hash, rol) VALUES ($1, 'test', 'administrador') RETURNING id",
+      [crypto.randomUUID() + '@example.com'],
+    );
+    usuarioId = usuario.rows[0].id;
     const tipo = await db.pool.query<{ id: number }>(
       'INSERT INTO tipos_habitacion (nombre, capacidad, tarifa_noche) VALUES ($1, 2, 180000) RETURNING id',
       ['Reserva prueba ' + crypto.randomUUID()],
@@ -54,6 +74,8 @@ describe('Creación de reservas', () => {
       await db.pool.query('DELETE FROM tipos_habitacion WHERE id = $1', [
         tipoId,
       ]);
+    if (usuarioId)
+      await db.pool.query('DELETE FROM usuarios WHERE id = $1', [usuarioId]);
     await app.close();
   });
 

@@ -58,12 +58,15 @@
             <p>Total estimado: {{ elegida.total | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
             <label>Nombre del huésped <input type="text" maxlength="120" [(ngModel)]="nombreHuesped"></label>
             <label><input type="checkbox" [(ngModel)]="guardarPendiente"> Guardar como pendiente</label>
-            <button type="button" (click)="confirmarReserva()" [disabled]="reservando">Crear reserva</button>
+            @if (auth.usuario()) {
+              <button type="button" (click)="confirmarReserva()" [disabled]="reservando">Crear reserva</button>
+            } @else { <p>Inicia sesión para crear una reserva.</p> }
           </div>
         }
       }
     </section>
   }
+  @if (auth.usuario()) {
   <section aria-labelledby="titulo-cancelacion">
     <h2 id="titulo-cancelacion">Cancelar reserva</h2>
     <p>La entrada es a las 3:00 p. m. en horario de Colombia. La cancelación es gratuita hasta 48 horas antes; después tiene un cargo del 10 %.</p>
@@ -81,12 +84,17 @@
       <p role="status">Reserva cancelada. Cargo registrado: {{ cancelada.cargo | currency:'COP':'symbol-narrow':'1.0-2' }}.</p>
     }
   </section>
+  }
+  @if (auth.usuario()) {
   <section aria-labelledby="titulo-gestion">
     <h2 id="titulo-gestion">Gestión de reservas</h2>
     <label>Código de reserva <input type="text" [(ngModel)]="codigoGestion" (ngModelChange)="estadoGestion = ''" [disabled]="procesandoGestion"></label>
     <button type="button" (click)="gestionarReserva('confirmar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Confirmar pendiente</button>
+    @if (auth.personal()) {
     <button type="button" (click)="gestionarReserva('iniciar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-in</button>
     <button type="button" (click)="gestionarReserva('finalizar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-out</button>
+    }
     @if (estadoGestion) { <p role="status">Estado de la reserva: {{ estadoGestion }}</p> }
   </section>
+  }
 </section>

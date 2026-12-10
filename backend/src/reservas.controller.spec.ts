@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from './database.service';
 import { ReservasController } from './reservas.controller';
+import { SolicitudAutenticada } from './auth.guard';
 
 describe('ReservasController', () => {
   const query = jest.fn();
@@ -15,6 +16,7 @@ describe('ReservasController', () => {
     pool: { query: poolQuery, connect: jest.fn().mockResolvedValue(client) },
   } as unknown as DatabaseService);
   const codigo = 'ABCDEFGHJKMN';
+  const req = { usuario: { id: 1 } } as SolicitudAutenticada;
 
   beforeEach(() => {
     query.mockReset();
@@ -39,11 +41,11 @@ describe('ReservasController', () => {
       { ...valid, entrada: null },
       { ...valid, salida: null },
     ])
-      await expect(controller.crear(value as typeof valid)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        controller.crear(value as typeof valid, req),
+      ).rejects.toThrow(BadRequestException);
     await expect(
-      controller.crear({ ...valid, entrada: '2000-01-01' }),
+      controller.crear({ ...valid, entrada: '2000-01-01' }, req),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -65,13 +67,16 @@ describe('ReservasController', () => {
       .mockResolvedValueOnce({ rows: [{ codigo, total: '120' }] })
       .mockResolvedValueOnce({});
     await expect(
-      controller.crear({
-        habitacionId: 2,
-        nombreHuesped: 'Ana',
-        huespedes: 1,
-        entrada: '2099-12-01',
-        salida: '2099-12-02',
-      }),
+      controller.crear(
+        {
+          habitacionId: 2,
+          nombreHuesped: 'Ana',
+          huespedes: 1,
+          entrada: '2099-12-01',
+          salida: '2099-12-02',
+        },
+        req,
+      ),
     ).resolves.toEqual({ codigo, total: '120' });
     expect(release).toHaveBeenCalled();
   });
@@ -88,14 +93,18 @@ describe('ReservasController', () => {
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({});
-    await expect(controller.crear(valid)).rejects.toThrow(ConflictException);
+    await expect(controller.crear(valid, req)).rejects.toThrow(
+      ConflictException,
+    );
     query.mockReset();
     query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ tipo_id: 1 }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({});
-    await expect(controller.crear(valid)).rejects.toThrow(ConflictException);
+    await expect(controller.crear(valid, req)).rejects.toThrow(
+      ConflictException,
+    );
     expect(release).toHaveBeenCalledTimes(2);
   });
 
