@@ -10,6 +10,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AuthGuard } from './auth.guard';
     HabitacionesDisponiblesController,
     ReservasController,
     AuthController,
+    HealthController,
   ],
   providers: [AppService, DatabaseService, AuthService, AuthGuard],
 })

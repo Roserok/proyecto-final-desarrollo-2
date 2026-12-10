@@ -27,6 +27,13 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('/health confirma la conexión a PostgreSQL', () => {
+    return request(app.getHttpServer())
+      .get('/health')
+      .expect(200)
+      .expect({ status: 'ok' });
+  });
+
   it('returns 404 for an unknown route', () => {
     return request(app.getHttpServer()).get('/ruta-inexistente').expect(404);
   });
