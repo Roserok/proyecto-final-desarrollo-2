@@ -22,7 +22,7 @@ export class Auth {
   }
 
   async enviar(accion: 'registro' | 'login', email: string, clave: string) {
-    const respuesta = await fetch('http://localhost:3000/auth/' + accion, {
+    const respuesta = await fetch(window.location.origin + '/api/auth/' + accion, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, clave }),
     });

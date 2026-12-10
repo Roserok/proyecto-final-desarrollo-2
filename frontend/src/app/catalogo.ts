@@ -80,7 +80,7 @@ export class Catalogo implements OnInit {
     if (this.precioMaximo !== null) params.set('precioMaximo', String(this.precioMaximo));
     this.cargando = true;
     try {
-      const respuesta = await fetch('http://localhost:3000/catalogo?' + params.toString());
+      const respuesta = await fetch(window.location.origin + '/api/catalogo?' + params.toString());
       if (!respuesta.ok) throw new Error('No fue posible consultar el catálogo. Revisa los filtros.');
       this.tipos = await respuesta.json() as TipoCatalogo[];
     } catch (error) {
@@ -105,7 +105,7 @@ export class Catalogo implements OnInit {
     const params = new URLSearchParams({ tipo: String(tipo.id), entrada: this.entrada,
       salida: this.salida, huespedes: String(this.huespedes) });
     try {
-      const response = await fetch('http://localhost:3000/habitaciones-disponibles?' + params);
+      const response = await fetch(window.location.origin + '/api/habitaciones-disponibles?' + params);
       if (!response.ok) throw new Error('No se pudieron consultar las habitaciones.');
       const habitaciones = await response.json() as HabitacionDisponible[];
       if (consulta === this.consultaHabitaciones) this.habitaciones = habitaciones;
@@ -134,7 +134,7 @@ export class Catalogo implements OnInit {
     this.reservando = true;
     this.error = '';
     try {
-      const response = await fetch('http://localhost:3000/reservas', {
+      const response = await fetch(window.location.origin + '/api/reservas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
         body: JSON.stringify({
@@ -165,7 +165,7 @@ export class Catalogo implements OnInit {
     this.resultadoCancelacion = null;
     this.procesandoCancelacion = true;
     try {
-      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelacion', { headers: this.auth.cabeceras() });
+      const response = await fetch(window.location.origin + '/api/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelacion', { headers: this.auth.cabeceras() });
       const data = await response.json() as { estado?: string; cargo?: string; message?: string };
       if (!response.ok) throw new Error(data.message || 'No se pudo consultar la reserva.');
       if (!data.estado || data.cargo === undefined) throw new Error('El servidor no devolvió el cargo.');
@@ -183,7 +183,7 @@ export class Catalogo implements OnInit {
     this.procesandoCancelacion = true;
     this.error = '';
     try {
-      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelar', {
+      const response = await fetch(window.location.origin + '/api/reservas/' + encodeURIComponent(this.codigoCancelacion.trim()) + '/cancelar', {
         method: 'POST', headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
         body: JSON.stringify({ cargoAceptado: this.propuestaCancelacion.cargo }),
       });
@@ -210,7 +210,7 @@ export class Catalogo implements OnInit {
     this.error = '';
     this.estadoGestion = '';
     try {
-      const response = await fetch('http://localhost:3000/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/' + accion, { method: 'POST', headers: this.auth.cabeceras() });
+      const response = await fetch(window.location.origin + '/api/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/' + accion, { method: 'POST', headers: this.auth.cabeceras() });
       const data = await response.json() as { estado?: string; message?: string };
       if (!response.ok) throw new Error(data.message || 'No se pudo actualizar la reserva.');
       if (!data.estado) throw new Error('El servidor no devolvió el estado.');

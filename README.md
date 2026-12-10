@@ -40,6 +40,29 @@ npm start
 
 El backend escucha en `http://localhost:3000` y comprueba la conexión a PostgreSQL al arrancar. El frontend escucha en `http://localhost:4200`.
 
+## Ejecución con Docker Compose
+
+Con Docker Desktop abierto, genera `.env` con el comando de inicialización
+indicado arriba si aún no existe. Desde la raíz del proyecto:
+
+```bash
+docker compose up --build -d --wait
+```
+
+Compose inicia PostgreSQL, aplica las migraciones, carga los datos iniciales e
+inicia el backend y el frontend. Abre `http://localhost:4200` para consultar
+el catálogo. La API también queda disponible en `http://localhost:3000`.
+Para detener los servicios sin borrar los datos:
+
+```bash
+docker compose stop
+```
+
+Los puertos locales se pueden cambiar en `.env` con `FRONTEND_PORT`,
+`BACKEND_PORT` y `PGPORT`. El frontend envía las solicitudes a `/api` en
+su mismo origen y nginx las redirige al backend. En desarrollo, `npm start`
+usa un proxy equivalente que requiere el backend local en el puerto 3000.
+
 Las migraciones se aplican una sola vez. En una base nueva la semilla crea tres tipos (Sencilla, Doble y Familiar) con cinco habitaciones por tipo. Las tarifas son valores de ejemplo en COP por noche. Repetir la semilla conserva los registros existentes.
 
 ## Imagen del backend
@@ -48,7 +71,7 @@ Desde la raíz, construye la imagen con `docker build -t hotel-bahia-backend:loc
 
 La API necesita `JWT_SECRET` y las variables de conexión de PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`). Pásalas al ejecutar el contenedor, sin incluirlas en la imagen. Para conectarse a PostgreSQL en la red de Compose, usa `PGHOST=db` y `PGPORT=5432`; el puerto del backend es `3000` por defecto y se puede cambiar con `PORT`.
 
-Antes de iniciar la API con una base nueva, ejecuta las migraciones con `node db/run.mjs migrate` dentro de un contenedor de esta imagen conectado a la base y con las mismas variables. Para cargar los datos de ejemplo, usa `node db/run.mjs seed`. La integración de los tres servicios en Compose corresponde a la tarea #28.
+Antes de iniciar la API manualmente con una base nueva, ejecuta las migraciones con `node db/run.mjs migrate` dentro de un contenedor de esta imagen conectado a la base y con las mismas variables. Para cargar los datos de ejemplo, usa `node db/run.mjs seed`. Compose ejecuta ambos pasos automáticamente.
 
 Desde la raíz puedes verificar la distribución y después detener PostgreSQL conservando los datos:
 
