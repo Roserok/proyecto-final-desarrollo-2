@@ -1,0 +1,32 @@
+<section aria-labelledby="titulo-calendario">
+  <h1 id="titulo-calendario">Calendario mensual de ocupación</h1>
+  <form (ngSubmit)="buscar()">
+    <label>Mes <input type="month" name="mes" [(ngModel)]="mes" min="1900-01" max="9999-12" required></label>
+    <button type="submit" [disabled]="cargando">Consultar</button>
+  </form>
+  <p>Se muestran las noches de cada reserva; el día de salida no cuenta como noche. Las reservas canceladas no aparecen.</p>
+  <p>Una celda vacía indica que no hay una reserva registrada para esa noche; consulta también el estado operativo y la disponibilidad antes de reservar.</p>
+  @if (cargando) { <p role="status">Consultando calendario...</p> }
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (mesConsultado && habitaciones.length === 0) { <p>No hay habitaciones registradas.</p> }
+  @if (mesConsultado && habitaciones.length) {
+    <div class="tabla-calendario">
+      <table>
+        <caption>Reservas por habitación — {{ mesConsultado }}</caption>
+        <thead><tr><th scope="col">Habitación y estado actual</th>@for (dia of dias; track dia) { <th scope="col">{{ dia.slice(8) }}</th> }</tr></thead>
+        <tbody>
+          @for (habitacion of habitaciones; track habitacion.id) {
+            <tr>
+              <th scope="row">{{ habitacion.numero }} — {{ habitacion.tipo }}<br>{{ habitacion.estado_operativo }}</th>
+              @for (dia of dias; track dia) {
+                <td>
+                  @for (reserva of reservasEnDia(habitacion, dia); track reserva.id) { <div>{{ reserva.estado }}</div> }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -15,6 +15,7 @@
   </section>
   <app-catalogo />
   @if (auth.personal()) {
+  <app-calendario />
   <h1>Inventario de habitaciones</h1>
   @if (error) { <p role="alert">{{ error }}</p> }
   @if (mensaje) { <p role="status">{{ mensaje }}</p> }
