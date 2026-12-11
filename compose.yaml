@@ -18,10 +18,11 @@ services:
   preparar-db:
     image: hotel-bahia-backend:local
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-no disponible}
-        GIT_COMMIT: ${GIT_COMMIT:-no disponible}
+        APP_VERSION: ${APP_VERSION:-}
+        GIT_COMMIT: ${GIT_COMMIT:-}
     environment: &backend-env
       PGHOST: db
       PGPORT: 5432

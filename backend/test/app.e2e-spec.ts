@@ -39,8 +39,8 @@ describe('AppController (e2e)', () => {
       .get('/version')
       .expect(200);
     expect(respuesta.body).toEqual({
-      version: process.env.APP_VERSION?.trim() || 'no disponible',
-      commit: process.env.GIT_COMMIT?.trim() || 'no disponible',
+      version: 'no disponible',
+      commit: 'no disponible',
     });
   });
 

@@ -49,8 +49,12 @@ indicado arriba si aún no existe. Desde la raíz del proyecto:
 docker compose up --build -d --wait
 ```
 
-Para construir y arrancar mostrando la etiqueta y el commit de Git en `/version`
-y en la página, también puedes usar:
+Con el comando habitual, `/version` y la página muestran el commit base de la
+copia local e indican que puede contener cambios. El ZIP publicado de una
+release incluye su etiqueta y commit, incluso sin la carpeta `.git`.
+
+Si tienes Git instalado, también puedes usar este comando para mostrar la
+etiqueta exacta del commit y si hay cambios locales:
 
 ```bash
 node scripts/levantar-local.mjs
@@ -58,9 +62,9 @@ node scripts/levantar-local.mjs
 
 Si el commit actual no tiene etiqueta, se muestra `sin etiqueta`. Si hay cambios
 locales, la versión lo indica y el commit mostrado es la base de esos cambios.
-Al construir sin proporcionar estos datos, se muestra `no disponible`. En un
-despliegue, el proceso de construcción debe proporcionar `APP_VERSION` y
-`GIT_COMMIT` correspondientes al código usado para crear la imagen.
+Si faltan tanto los datos de Git como los de la release, se muestra `no
+disponible`. En un despliegue, el proceso de construcción puede proporcionar
+ambos argumentos `APP_VERSION` y `GIT_COMMIT` correspondientes al código usado.
 
 Compose inicia PostgreSQL, aplica las migraciones, carga los datos iniciales e
 inicia el backend y el frontend. Abre `http://localhost:4200` para consultar
@@ -80,7 +84,7 @@ Las migraciones se aplican una sola vez. En una base nueva la semilla crea tres 
 
 ## Imagen del backend
 
-Desde la raíz, construye la imagen con `docker build -t hotel-bahia-backend:local backend`. La imagen ejecuta el backend como usuario sin privilegios y comprueba `/health`, que responde correctamente cuando PostgreSQL está disponible.
+Desde la raíz, construye la imagen con `docker build -f backend/Dockerfile -t hotel-bahia-backend:local .`. La imagen ejecuta el backend como usuario sin privilegios y comprueba `/health`, que responde correctamente cuando PostgreSQL está disponible.
 
 La API necesita `JWT_SECRET` y las variables de conexión de PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`). Pásalas al ejecutar el contenedor, sin incluirlas en la imagen. Para conectarse a PostgreSQL en la red de Compose, usa `PGHOST=db` y `PGPORT=5432`; el puerto del backend es `3000` por defecto y se puede cambiar con `PORT`.
 
