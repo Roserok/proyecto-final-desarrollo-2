@@ -37,6 +37,11 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/release"
           git archive --format=zip --prefix="hotel-bahia-$VERSION/" HEAD > "$RUNNER_TEMP/release/hotel-bahia-$VERSION.zip"
+          carpeta="hotel-bahia-$VERSION"
+          mkdir -p "$RUNNER_TEMP/metadata/$carpeta/backend"
+          commit=$(git rev-parse HEAD)
+          jq -n --arg version "$VERSION" --arg commit "$commit" '{version: $version, commit: $commit}' > "$RUNNER_TEMP/metadata/$carpeta/backend/build-info.json"
+          (cd "$RUNNER_TEMP/metadata" && zip -q "$RUNNER_TEMP/release/hotel-bahia-$VERSION.zip" "$carpeta/backend/build-info.json")
           cd "$RUNNER_TEMP/release"
           sha256sum "hotel-bahia-$VERSION.zip" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
