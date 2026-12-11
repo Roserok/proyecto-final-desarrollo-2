@@ -3,9 +3,13 @@
 Los cambios del proyecto se documentan aquí por versión, siguiendo el formato de
 versionado semántico: mayor.menor.parche.
 
-## Sin publicar
+## 0.2.0
 
-- Se prepara la publicación automática de versiones y sus artefactos.
+- Disponibilidad por fechas y calendario mensual de ocupación para recepción.
+- Reservas con validaciones, tarifas, estados, cancelación y prueba de concurrencia.
+- Inicio de sesión con JWT y permisos por rol; migraciones y datos iniciales de PostgreSQL.
+- Contenedores para el frontend y el backend, con Docker Compose para los tres servicios.
+- Consulta de versión y commit, y flujo de publicación de releases con ZIP y SHA256.
 
 ## 0.1.0
 
