@@ -49,6 +49,19 @@ indicado arriba si aún no existe. Desde la raíz del proyecto:
 docker compose up --build -d --wait
 ```
 
+Para construir y arrancar mostrando la etiqueta y el commit de Git en `/version`
+y en la página, también puedes usar:
+
+```bash
+node scripts/levantar-local.mjs
+```
+
+Si el commit actual no tiene etiqueta, se muestra `sin etiqueta`. Si hay cambios
+locales, la versión lo indica y el commit mostrado es la base de esos cambios.
+Al construir sin proporcionar estos datos, se muestra `no disponible`. En un
+despliegue, el proceso de construcción debe proporcionar `APP_VERSION` y
+`GIT_COMMIT` correspondientes al código usado para crear la imagen.
+
 Compose inicia PostgreSQL, aplica las migraciones, carga los datos iniciales e
 inicia el backend y el frontend. Abre `http://localhost:4200` para consultar
 el catálogo. La API también queda disponible en `http://localhost:3000`.

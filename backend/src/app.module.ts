@@ -12,6 +12,7 @@ import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { HealthController } from './health.controller';
 import { CalendarioController } from './calendario.controller';
+import { VersionController } from './version.controller';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { CalendarioController } from './calendario.controller';
     AuthController,
     HealthController,
     CalendarioController,
+    VersionController,
   ],
   providers: [AppService, DatabaseService, AuthService, AuthGuard],
 })

@@ -34,6 +34,16 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
+  it('/version indica la versión y el commit configurados', async () => {
+    const respuesta = await request(app.getHttpServer())
+      .get('/version')
+      .expect(200);
+    expect(respuesta.body).toEqual({
+      version: process.env.APP_VERSION?.trim() || 'no disponible',
+      commit: process.env.GIT_COMMIT?.trim() || 'no disponible',
+    });
+  });
+
   it('returns 404 for an unknown route', () => {
     return request(app.getHttpServer()).get('/ruta-inexistente').expect(404);
   });
