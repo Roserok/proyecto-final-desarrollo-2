@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { Catalogo } from './catalogo';
 import { Auth } from './auth';
 import { Calendario } from './calendario';
+import { Version } from './version';
 
 interface Tipo { id: number; nombre: string; capacidad: number; tarifa_noche: number | string; amenidades: string[]; imagenes: string[] }
 interface Habitacion { id: number; numero: string; tipo_id: number; estado: string; tipo_nombre: string }
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, Catalogo, Calendario],
+  imports: [FormsModule, Catalogo, Calendario, Version],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

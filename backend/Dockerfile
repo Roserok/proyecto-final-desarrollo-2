@@ -12,7 +12,10 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 FROM node:24-bookworm-slim AS runtime
+ARG APP_VERSION="no disponible"
+ARG GIT_COMMIT="no disponible"
 ENV NODE_ENV=production
+ENV APP_VERSION=${APP_VERSION} GIT_COMMIT=${GIT_COMMIT}
 WORKDIR /app
 COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
