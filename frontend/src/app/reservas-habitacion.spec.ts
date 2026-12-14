@@ -9,6 +9,7 @@ describe('Reservas por habitación', () => {
       ok: true,
       json: async () => url.includes('reservas-por-habitacion')
         ? [{ id: 1, numero: '101', reservas: [{ codigo: 'ABCDEFGHJKLM', nombre: 'Ana Prueba', estado: 'Confirmada', entrada: '2099-01-01', salida: '2099-01-03' }] }]
+        : url.includes('/panel?') ? { mes: '2099-01', ocupacion: [], estados: [], cuentas: { hospedaje: '0', consumos: '0', total: '0', sin_total: 0 } }
         : url.includes('calendario') ? { habitaciones: [] } : [],
     })));
     TestBed.configureTestingModule({ imports: [App], providers: [{ provide: Auth, useValue: auth }] });

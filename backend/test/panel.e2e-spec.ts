@@ -1,0 +1,114 @@
+import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { AppModule } from '../src/app.module';
+import { DatabaseService } from '../src/database.service';
+
+describe('Panel administrativo', () => {
+  let app: INestApplication<App>;
+  let db: DatabaseService;
+  let admin: string;
+  let staff: string;
+  let guest: string;
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = module.createNestApplication();
+    await app.init();
+    db = app.get(DatabaseService);
+    const token = async (rol: string) => {
+      const usuario = await db.pool.query<{ id: number }>(
+        "INSERT INTO usuarios (email, clave_hash, rol) VALUES ($1, 'test', $2) RETURNING id",
+        [randomUUID() + '@example.com', rol],
+      );
+      return app.get(JwtService).signAsync({ sub: usuario.rows[0].id });
+    };
+    admin = await token('administrador');
+    staff = await token('recepcionista');
+    guest = await token('huesped');
+    const tipo = await db.pool.query<{ id: number }>(
+      "INSERT INTO tipos_habitacion (nombre, capacidad, tarifa_noche) VALUES ('Panel prueba', 2, 100) RETURNING id",
+    );
+    const rooms = await db.pool.query<{ id: number }>(
+      "INSERT INTO habitaciones (numero, tipo_id) VALUES ('P1',$1),('P2',$1) RETURNING id",
+      [tipo.rows[0].id],
+    );
+    await db.pool.query(
+      `INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado, total)
+       VALUES ($1, '2099-01-30', '2099-02-02', 'Finalizada', 300),
+              ($2, '2099-02-02', '2099-02-04', 'Confirmada', 200),
+              ($1, '2099-02-04', '2099-02-05', 'Cancelada', 100),
+              ($1, '2099-02-10', '2099-02-12', 'Finalizada', NULL)`,
+      [rooms.rows[0].id, rooms.rows[1].id],
+    );
+    const dotacion = await db.pool.query<{ id: number }>(
+      "INSERT INTO dotacion (habitacion_id,nombre,categoria,existencia,minimo,precio) VALUES ($1,'Agua','minibar',2,0,10) RETURNING id",
+      [rooms.rows[0].id],
+    );
+    await db.pool.query(
+      `INSERT INTO consumos_minibar (solicitud_id,reserva_id,dotacion_id,nombre,cantidad,precio_unitario)
+       SELECT $1,id,$2,'Agua',2,10 FROM reservas WHERE habitacion_id=$3 AND estado='Finalizada' AND total=300`,
+      [randomUUID(), dotacion.rows[0].id, rooms.rows[0].id],
+    );
+  }, 30000);
+  afterAll(async () => {
+    if (app) await app.close();
+  });
+
+  it('restringe la consulta al administrador y valida el mes', async () => {
+    await request(app.getHttpServer()).get('/panel?mes=2099-02').expect(401);
+    await request(app.getHttpServer())
+      .get('/panel?mes=2099-02')
+      .auth(staff, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .get('/panel?mes=2099-02')
+      .auth(guest, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .get('/panel?mes=2099-13')
+      .auth(admin, { type: 'bearer' })
+      .expect(400);
+  });
+
+  it('calcula noches, estados y cuentas con criterios mensuales explícitos', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/panel?mes=2099-02')
+      .auth(admin, { type: 'bearer' })
+      .expect(200);
+    const data = response.body as {
+      ocupacion: { fecha: string; reservadas: number; total: number }[];
+      estados: { estado: string; cantidad: number }[];
+      cuentas: {
+        hospedaje: string;
+        consumos: string;
+        total: string;
+        sin_total: number;
+      };
+    };
+    expect(data.ocupacion).toHaveLength(28);
+    expect(data.ocupacion.find((d) => d.fecha === '2099-02-01')).toEqual({
+      fecha: '2099-02-01',
+      reservadas: 1,
+      total: 2,
+    });
+    expect(
+      data.ocupacion.find((d) => d.fecha === '2099-02-04')?.reservadas,
+    ).toBe(0);
+    expect(data.estados.find((e) => e.estado === 'Confirmada')?.cantidad).toBe(
+      1,
+    );
+    expect(data.estados.find((e) => e.estado === 'Finalizada')?.cantidad).toBe(
+      1,
+    );
+    expect(Number(data.cuentas.hospedaje)).toBe(300);
+    expect(Number(data.cuentas.consumos)).toBe(20);
+    expect(Number(data.cuentas.total)).toBe(320);
+    expect(data.cuentas.sin_total).toBe(1);
+  });
+});

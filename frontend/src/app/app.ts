@@ -5,6 +5,7 @@ import { Auth } from './auth';
 import { Calendario } from './calendario';
 import { Version } from './version';
 import { Dotacion } from './dotacion';
+import { Panel } from './panel';
 
 interface Tipo { id: number; nombre: string; capacidad: number; tarifa_noche: number | string; amenidades: string[]; imagenes: string[] }
 interface Habitacion { id: number; numero: string; tipo_id: number; estado: string; tipo_nombre: string }
@@ -13,7 +14,7 @@ interface HabitacionReservas { id: number; numero: string; reservas: ReservaHabi
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, Catalogo, Calendario, Version, Dotacion],
+  imports: [FormsModule, Catalogo, Calendario, Version, Dotacion, Panel],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
