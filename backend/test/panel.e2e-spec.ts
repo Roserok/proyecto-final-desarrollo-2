@@ -13,6 +13,10 @@ describe('Panel administrativo', () => {
   let admin: string;
   let staff: string;
   let guest: string;
+  let totalHabitaciones = 0;
+  let tipoId: number | undefined;
+  let roomIds: number[] = [];
+  const userIds: number[] = [];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -26,6 +30,7 @@ describe('Panel administrativo', () => {
         "INSERT INTO usuarios (email, clave_hash, rol) VALUES ($1, 'test', $2) RETURNING id",
         [randomUUID() + '@example.com', rol],
       );
+      userIds.push(usuario.rows[0].id);
       return app.get(JwtService).signAsync({ sub: usuario.rows[0].id });
     };
     admin = await token('administrador');
@@ -34,10 +39,16 @@ describe('Panel administrativo', () => {
     const tipo = await db.pool.query<{ id: number }>(
       "INSERT INTO tipos_habitacion (nombre, capacidad, tarifa_noche) VALUES ('Panel prueba', 2, 100) RETURNING id",
     );
+    tipoId = tipo.rows[0].id;
     const rooms = await db.pool.query<{ id: number }>(
       "INSERT INTO habitaciones (numero, tipo_id) VALUES ('P1',$1),('P2',$1) RETURNING id",
       [tipo.rows[0].id],
     );
+    roomIds = rooms.rows.map((room) => room.id);
+    const conteo = await db.pool.query<{ total: number }>(
+      'SELECT count(*)::int AS total FROM habitaciones',
+    );
+    totalHabitaciones = conteo.rows[0].total;
     await db.pool.query(
       `INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado, total)
        VALUES ($1, '2099-01-30', '2099-02-02', 'Finalizada', 300),
@@ -57,6 +68,32 @@ describe('Panel administrativo', () => {
     );
   }, 30000);
   afterAll(async () => {
+    if (db && roomIds.length) {
+      await db.pool.query(
+        'DELETE FROM consumos_minibar WHERE reserva_id IN (SELECT id FROM reservas WHERE habitacion_id = ANY($1::int[]))',
+        [roomIds],
+      );
+      await db.pool.query(
+        'DELETE FROM reservas WHERE habitacion_id = ANY($1::int[])',
+        [roomIds],
+      );
+      await db.pool.query(
+        'DELETE FROM dotacion WHERE habitacion_id = ANY($1::int[])',
+        [roomIds],
+      );
+      await db.pool.query(
+        'DELETE FROM habitaciones WHERE id = ANY($1::int[])',
+        [roomIds],
+      );
+    }
+    if (db && tipoId)
+      await db.pool.query('DELETE FROM tipos_habitacion WHERE id = $1', [
+        tipoId,
+      ]);
+    if (db && userIds.length)
+      await db.pool.query('DELETE FROM usuarios WHERE id = ANY($1::int[])', [
+        userIds,
+      ]);
     if (app) await app.close();
   });
 
@@ -95,7 +132,7 @@ describe('Panel administrativo', () => {
     expect(data.ocupacion.find((d) => d.fecha === '2099-02-01')).toEqual({
       fecha: '2099-02-01',
       reservadas: 1,
-      total: 2,
+      total: totalHabitaciones,
     });
     expect(
       data.ocupacion.find((d) => d.fecha === '2099-02-04')?.reservadas,
