@@ -16,6 +16,27 @@
   <app-catalogo />
   @if (auth.personal()) {
   <app-calendario />
+  <app-dotacion />
+  @if (auth.usuario()?.rol === 'administrador') {
+    <section aria-labelledby="titulo-reservas-habitacion">
+      <h2 id="titulo-reservas-habitacion">Reservas por habitación</h2>
+      <p>Reservas pendientes, confirmadas y en curso, incluidas las futuras.</p>
+      <button type="button" (click)="cargarReservas()">Actualizar reservas</button>
+      @if (errorReservas) { <p role="alert">{{ errorReservas }}</p> }
+      <ul>
+        @for (habitacion of habitacionesReservas; track habitacion.id) {
+          <li>Habitación {{ habitacion.numero }}
+            <ul>
+              @for (reserva of habitacion.reservas; track $index) {
+                <li>Código: {{ reserva.codigo ?? 'Sin código' }} — Huésped: {{ reserva.nombre ?? 'Sin nombre' }} —
+                  {{ reserva.estado }} — {{ reserva.entrada }} a {{ reserva.salida }}</li>
+              } @empty { <li>Sin reservas activas.</li> }
+            </ul>
+          </li>
+        }
+      </ul>
+    </section>
+  }
   <h1>Inventario de habitaciones</h1>
   @if (error) { <p role="alert">{{ error }}</p> }
   @if (mensaje) { <p role="status">{{ mensaje }}</p> }

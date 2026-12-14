@@ -4,13 +4,16 @@ import { Catalogo } from './catalogo';
 import { Auth } from './auth';
 import { Calendario } from './calendario';
 import { Version } from './version';
+import { Dotacion } from './dotacion';
 
 interface Tipo { id: number; nombre: string; capacidad: number; tarifa_noche: number | string; amenidades: string[]; imagenes: string[] }
 interface Habitacion { id: number; numero: string; tipo_id: number; estado: string; tipo_nombre: string }
+interface ReservaHabitacion { codigo: string | null; nombre: string | null; estado: string; entrada: string; salida: string }
+interface HabitacionReservas { id: number; numero: string; reservas: ReservaHabitacion[] }
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, Catalogo, Calendario, Version],
+  imports: [FormsModule, Catalogo, Calendario, Version, Dotacion],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -22,6 +25,8 @@ export class App implements OnInit {
   errorAcceso = '';
   tipos: Tipo[] = [];
   habitaciones: Habitacion[] = [];
+  habitacionesReservas: HabitacionReservas[] = [];
+  errorReservas = '';
   estados = ['Disponible', 'Ocupada', 'En limpieza', 'En mantenimiento'];
   error = '';
   mensaje = '';
@@ -43,7 +48,14 @@ export class App implements OnInit {
     finally { this.detector.markForCheck(); }
   }
 
-  salir() { this.auth.salir(); this.tipos = []; this.habitaciones = []; this.mensaje = ''; this.error = ''; }
+  salir() { this.auth.salir(); this.tipos = []; this.habitaciones = []; this.habitacionesReservas = []; this.errorReservas = ''; this.mensaje = ''; this.error = ''; }
+
+  async cargarReservas() {
+    this.errorReservas = '';
+    try { this.habitacionesReservas = await this.solicitud('reservas-por-habitacion') as HabitacionReservas[]; }
+    catch (error) { this.habitacionesReservas = []; this.errorReservas = this.descripcion(error); }
+    finally { this.detector.markForCheck(); }
+  }
 
   async solicitud(ruta: string, method = 'GET', body?: unknown) {
     const response = await fetch(window.location.origin + '/api/inventario/' + ruta, {
@@ -62,6 +74,7 @@ export class App implements OnInit {
     try {
       this.tipos = await this.solicitud('tipos') as Tipo[];
       this.habitaciones = await this.solicitud('habitaciones') as Habitacion[];
+      if (this.auth.usuario()?.rol === 'administrador') await this.cargarReservas();
       this.error = '';
     } catch (error) { this.error = this.descripcion(error); }
   }

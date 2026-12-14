@@ -1,0 +1,61 @@
+<section aria-labelledby="titulo-dotacion">
+  <h2 id="titulo-dotacion">Dotación y minibar</h2>
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (mensaje) { <p role="status">{{ mensaje }}</p> }
+  <button type="button" (click)="cargar()">Actualizar lista</button>
+  <form (ngSubmit)="guardar()">
+    <label>Habitación
+      <select name="habitacion" [(ngModel)]="articulo.habitacionId" [disabled]="editando !== null">
+        <option [ngValue]="0">Selecciona una habitación</option>
+        @for (item of habitaciones; track item.id) { <option [ngValue]="item.id">{{ item.numero }}</option> }
+      </select>
+    </label>
+    <label>Artículo <input name="nombre" [(ngModel)]="articulo.nombre" maxlength="120" required></label>
+    <label>Categoría
+      <select name="categoria" [(ngModel)]="articulo.categoria">
+        <option value="toalla">Toalla</option><option value="kit">Kit</option><option value="minibar">Minibar</option>
+      </select>
+    </label>
+    <label>Existencias <input name="existencia" type="number" min="0" step="1" [(ngModel)]="articulo.existencia" required></label>
+    <label>Umbral bajo <input name="minimo" type="number" min="0" step="1" [(ngModel)]="articulo.minimo" required></label>
+    <label>Precio unitario <input name="precio" type="number" min="0" step="0.01" [(ngModel)]="articulo.precio" required></label>
+    <button type="submit" [disabled]="guardando">Guardar dotación</button>
+    @if (editando !== null) { <button type="button" (click)="cancelar()">Cancelar edición</button> }
+  </form>
+  <ul>
+    @for (item of articulos; track item.id) {
+      <li>{{ item.habitacion }} — {{ item.nombre }} ({{ item.categoria }}) — {{ item.existencia }} unidades
+        @if (item.baja) { <strong>Existencias bajas</strong> }
+        <button type="button" (click)="editar(item)">Editar</button>
+      </li>
+    } @empty { <li>No hay artículos registrados.</li> }
+  </ul>
+  <h3>Registrar consumo</h3>
+  @if (errorConsumo) { <p role="alert">{{ errorConsumo }}</p> }
+  <form (ngSubmit)="registrarConsumo()">
+    <label>Código de reserva <input name="codigo" [(ngModel)]="consumo.codigo" required></label>
+    <label>Artículo de minibar
+      <select name="articulo" [(ngModel)]="consumo.dotacionId">
+        <option [ngValue]="0">Selecciona un artículo</option>
+        @for (item of articulos; track item.id) {
+          @if (item.categoria === 'minibar') {
+            <option [ngValue]="item.id">{{ item.habitacion }} — {{ item.nombre }} ({{ item.existencia }})</option>
+          }
+        }
+      </select>
+    </label>
+    <label>Cantidad <input name="cantidad" type="number" min="1" step="1" [(ngModel)]="consumo.cantidad" required></label>
+    <button type="submit" [disabled]="guardando">Registrar consumo</button>
+  </form>
+  <h3>Cuenta de la reserva</h3>
+  @if (errorCuenta) { <p role="alert">{{ errorCuenta }}</p> }
+  <form (ngSubmit)="consultarCuenta()">
+    <label>Código de reserva <input name="codigoCuenta" [(ngModel)]="codigoCuenta" required></label>
+    <button type="submit">Consultar cuenta</button>
+  </form>
+  @if (cuenta; as c) {
+    <p>Habitación: {{ c.habitacion }} — Estado: {{ c.estado }}</p>
+    <p>Hospedaje: {{ c.hospedaje ?? 'Sin registrar' }} — Consumos: {{ c.consumos }} — Total: {{ c.total ?? 'Sin calcular' }}</p>
+    <ul>@for (item of c.detalle; track $index) { <li>{{ item.nombre }} — {{ item.cantidad }} × {{ item.precio_unitario }} = {{ item.total }}</li> }</ul>
+  }
+</section>
