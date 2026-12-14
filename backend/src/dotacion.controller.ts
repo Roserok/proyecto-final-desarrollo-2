@@ -262,7 +262,9 @@ export class DotacionController {
   @Get('cuenta/:codigo')
   async cuenta(@Param('codigo', new CodigoReservaPipe()) codigo: string) {
     const result = await this.db.pool.query<Record<string, unknown>>(
-      `SELECT r.id, r.codigo_corto AS codigo, r.estado, h.numero AS habitacion, r.total AS hospedaje,
+      `SELECT r.id, r.codigo_corto AS codigo, r.estado, r.nombre_huesped AS nombre, h.numero AS habitacion,
+        to_char(r.fecha_entrada, 'YYYY-MM-DD') AS entrada, to_char(r.fecha_salida, 'YYYY-MM-DD') AS salida,
+        r.total AS hospedaje,
         COALESCE(SUM(c.cantidad * c.precio_unitario), 0)::numeric AS consumos,
         (r.total + COALESCE(SUM(c.cantidad * c.precio_unitario), 0))::numeric AS total,
         COALESCE(jsonb_agg(jsonb_build_object(

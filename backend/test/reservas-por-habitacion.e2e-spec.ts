@@ -87,7 +87,7 @@ describe('Reservas por habitación', () => {
     if (app) await app.close();
   });
 
-  it('permite al administrador ver varias reservas y protege los datos', async () => {
+  it('permite al personal ver varias reservas y protege los datos', async () => {
     const server = app.getHttpServer();
     await request(server)
       .get('/inventario/reservas-por-habitacion')
@@ -96,16 +96,21 @@ describe('Reservas por habitación', () => {
       .get('/inventario/reservas-por-habitacion')
       .auth(guest, { type: 'bearer' })
       .expect(403);
-    await request(server)
-      .get('/inventario/reservas-por-habitacion')
-      .auth(staff, { type: 'bearer' })
-      .expect(403);
     const response = await request(server)
       .get('/inventario/reservas-por-habitacion')
       .auth(admin, { type: 'bearer' })
       .expect(200);
     const rooms = response.body as { id: number; reservas: unknown[] }[];
     const room = rooms.find((item) => item.id === habitacionId);
+    const staffResponse = await request(server)
+      .get('/inventario/reservas-por-habitacion')
+      .auth(staff, { type: 'bearer' })
+      .expect(200);
+    const staffRooms = staffResponse.body as {
+      id: number;
+      reservas: unknown[];
+    }[];
+    expect(staffRooms.find((item) => item.id === habitacionId)).toEqual(room);
     expect(room?.reservas).toEqual([
       {
         codigo: primera,

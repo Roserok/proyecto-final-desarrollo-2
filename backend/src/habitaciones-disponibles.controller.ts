@@ -62,7 +62,7 @@ export class HabitacionesDisponiblesController {
            SELECT 1 FROM reservas r
            WHERE r.habitacion_id = h.id
              AND r.estado IN ('Pendiente', 'Confirmada', 'En curso')
-             AND r.fecha_entrada < $4::date AND r.fecha_salida > $3::date
+             AND COALESCE(r.ocupacion_desde, r.fecha_entrada) < $4::date AND r.fecha_salida > $3::date
          )
        ORDER BY h.numero`,
       [tipo, huespedes, entrada, salida],

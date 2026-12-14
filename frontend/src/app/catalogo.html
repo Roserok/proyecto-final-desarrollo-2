@@ -88,12 +88,22 @@
   @if (auth.usuario()) {
   <section aria-labelledby="titulo-gestion">
     <h2 id="titulo-gestion">Gestión de reservas</h2>
-    <label>Código de reserva <input type="text" [(ngModel)]="codigoGestion" (ngModelChange)="estadoGestion = ''" [disabled]="procesandoGestion"></label>
+    <label>Código de reserva <input type="text" [(ngModel)]="codigoGestion" (ngModelChange)="estadoGestion = ''; errorGestion = ''" [disabled]="procesandoGestion"></label>
     <button type="button" (click)="gestionarReserva('confirmar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Confirmar pendiente</button>
     @if (auth.personal()) {
     <button type="button" (click)="gestionarReserva('iniciar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-in</button>
     <button type="button" (click)="gestionarReserva('finalizar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-out</button>
+    <button type="button" (click)="cargarDestinos()" [disabled]="procesandoGestion">Consultar habitaciones disponibles</button>
+    <label>Nueva habitación
+      <select [(ngModel)]="destinoId" [disabled]="procesandoGestion">
+        <option value="">Selecciona una habitación</option>
+        @for (destino of destinos; track destino.id) { <option [value]="destino.id">{{ destino.numero }} — {{ destino.tipo_nombre }}</option> }
+      </select>
+    </label>
+    <button type="button" (click)="cambiarHabitacion()" [disabled]="procesandoGestion || !codigoGestion.trim() || !destinoId">Cambiar habitación</button>
+    <button type="button" (click)="descargarCuenta()" [disabled]="procesandoGestion || !codigoGestion.trim()">Descargar cuenta PDF</button>
     }
+    @if (errorGestion) { <p role="alert">{{ errorGestion }}</p> }
     @if (estadoGestion) { <p role="status">Estado de la reserva: {{ estadoGestion }}</p> }
   </section>
   }

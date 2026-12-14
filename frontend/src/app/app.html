@@ -17,7 +17,6 @@
   @if (auth.personal()) {
   <app-calendario />
   <app-dotacion />
-  @if (auth.usuario()?.rol === 'administrador') {
     <section aria-labelledby="titulo-reservas-habitacion">
       <h2 id="titulo-reservas-habitacion">Reservas por habitación</h2>
       <p>Reservas pendientes, confirmadas y en curso, incluidas las futuras.</p>
@@ -36,7 +35,6 @@
         }
       </ul>
     </section>
-  }
   <h1>Inventario de habitaciones</h1>
   @if (error) { <p role="alert">{{ error }}</p> }
   @if (mensaje) { <p role="status">{{ mensaje }}</p> }

@@ -3,8 +3,8 @@ import { App } from './app';
 import { Auth } from './auth';
 
 describe('Reservas por habitación', () => {
-  it('muestra códigos y huéspedes al administrador', async () => {
-    const auth = { usuario: () => ({ rol: 'administrador' }), personal: () => true, cabeceras: () => ({ Authorization: 'Bearer prueba' }) };
+  it.each(['administrador', 'recepcionista'])('muestra códigos y huéspedes al %s', async (rol) => {
+    const auth = { usuario: () => ({ rol }), personal: () => true, cabeceras: () => ({ Authorization: 'Bearer prueba' }) };
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
       json: async () => url.includes('reservas-por-habitacion')

@@ -71,7 +71,7 @@ export class CatalogoController {
            SELECT 1 FROM reservas r
            WHERE r.habitacion_id = h.id
              AND r.estado IN ('Pendiente', 'Confirmada', 'En curso')
-             AND r.fecha_entrada < $5::date AND r.fecha_salida > $4::date
+             AND COALESCE(r.ocupacion_desde, r.fecha_entrada) < $5::date AND r.fecha_salida > $4::date
          ))
        GROUP BY t.id ORDER BY t.tarifa_noche, t.id`,
       [

@@ -2,7 +2,37 @@ import { TestBed } from '@angular/core/testing';
 import { Catalogo } from './catalogo';
 
 describe('Catálogo', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('solicita el cambio de habitación usando el código y el destino elegidos', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ id: 2, numero: '102', tipo_nombre: 'Sencilla', estado: 'Disponible' }] })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ habitacionId: 2 }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.codigoGestion = 'ABCDEFGHJKLM';
+    await component.cargarDestinos();
+    component.destinoId = '2';
+    await component.cambiarHabitacion();
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/ABCDEFGHJKLM/cambiar-habitacion');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ habitacionId: 2 });
+    expect(component.estadoGestion).toContain('Habitación actualizada');
+  });
+
+  it('descarga la cuenta como PDF usando la sesión', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf']) });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn().mockReturnValue('blob:cuenta'), revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const component = TestBed.createComponent(Catalogo).componentInstance;
+    component.codigoGestion = 'ABCDEFGHJKLM';
+    await component.descargarCuenta();
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/recepcion/cuenta/ABCDEFGHJKLM/pdf');
+    expect(click).toHaveBeenCalledOnce();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:cuenta');
+  });
 
   it('envía los filtros seleccionados al backend', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
