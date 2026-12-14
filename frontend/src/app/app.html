@@ -14,6 +14,7 @@
     @if (mensajeAcceso) { <p role="status">{{ mensajeAcceso }}</p> }
   </section>
   <app-catalogo />
+  @if (auth.usuario()?.rol === 'administrador') { <app-panel /> }
   @if (auth.personal()) {
   <app-calendario />
   <app-dotacion />
