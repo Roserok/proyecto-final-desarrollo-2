@@ -150,7 +150,7 @@ export class InventarioController {
   }
 
   @Get('reservas-por-habitacion')
-  @Roles('administrador')
+  @Roles('administrador', 'recepcionista')
   async reservasPorHabitacion() {
     return (
       await this.db.pool.query<Record<string, unknown>>(

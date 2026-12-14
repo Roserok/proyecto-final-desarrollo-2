@@ -51,7 +51,10 @@ export class Catalogo implements OnInit {
   guardarPendiente = false;
   codigoGestion = '';
   estadoGestion = '';
+  errorGestion = '';
   procesandoGestion = false;
+  destinos: { id: number; numero: string; estado: string; tipo_nombre: string }[] = [];
+  destinoId = '';
   private consultaHabitaciones = 0;
 
   get habitacionElegida(): HabitacionDisponible | undefined {
@@ -222,5 +225,56 @@ export class Catalogo implements OnInit {
       this.procesandoGestion = false;
       this.changeDetector.markForCheck();
     }
+  }
+
+  async cargarDestinos() {
+    this.error = '';
+    try {
+      const response = await fetch(window.location.origin + '/api/inventario/habitaciones', { headers: this.auth.cabeceras() });
+      const data: unknown = await response.json();
+      if (!response.ok) throw new Error((data as { message?: string }).message || 'No se pudieron consultar las habitaciones.');
+      this.destinos = (data as typeof this.destinos).filter(habitacion => habitacion.estado === 'Disponible');
+      this.destinoId = '';
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally { this.changeDetector.markForCheck(); }
+  }
+
+  async cambiarHabitacion() {
+    if (!this.codigoGestion.trim() || !this.destinoId || this.procesandoGestion) return;
+    this.error = ''; this.errorGestion = ''; this.estadoGestion = ''; this.procesandoGestion = true;
+    try {
+      const response = await fetch(window.location.origin + '/api/reservas/' + encodeURIComponent(this.codigoGestion.trim()) + '/cambiar-habitacion', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...this.auth.cabeceras() },
+        body: JSON.stringify({ habitacionId: Number(this.destinoId) }),
+      });
+      const data = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(data.message || 'No se pudo cambiar la habitación.');
+      this.estadoGestion = 'En curso. Habitación actualizada.';
+      await this.cargarDestinos();
+      await this.buscar();
+    } catch (error) {
+      this.errorGestion = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally { this.procesandoGestion = false; this.changeDetector.markForCheck(); }
+  }
+
+  async descargarCuenta() {
+    if (!this.codigoGestion.trim() || this.procesandoGestion) return;
+    this.error = ''; this.procesandoGestion = true;
+    try {
+      const response = await fetch(window.location.origin + '/api/recepcion/cuenta/' + encodeURIComponent(this.codigoGestion.trim()) + '/pdf', { headers: this.auth.cabeceras() });
+      if (!response.ok) {
+        const data = await response.json() as { message?: string };
+        throw new Error(data.message || 'No se pudo generar la cuenta.');
+      }
+      const enlace = document.createElement('a');
+      const archivo = URL.createObjectURL(await response.blob());
+      enlace.href = archivo;
+      enlace.download = 'cuenta-' + this.codigoGestion.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') + '.pdf';
+      enlace.click();
+      URL.revokeObjectURL(archivo);
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'No se pudo conectar con el servidor.';
+    } finally { this.procesandoGestion = false; this.changeDetector.markForCheck(); }
   }
 }

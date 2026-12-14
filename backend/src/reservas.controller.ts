@@ -178,6 +178,118 @@ export class ReservasController {
     return this.cambiarEstancia(codigo, 'finalizar');
   }
 
+  @Post(':codigo/cambiar-habitacion')
+  @Roles('administrador', 'recepcionista')
+  async cambiarHabitacion(
+    @Param('codigo', new CodigoReservaPipe()) codigo: string,
+    @Body() body: { habitacionId: number },
+  ) {
+    if (
+      !body ||
+      !Number.isInteger(body.habitacionId) ||
+      body.habitacionId < 1 ||
+      body.habitacionId > 2147483647
+    )
+      throw new BadRequestException('Selecciona una habitación válida.');
+    const client = await this.db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const resultado = await client.query<{
+        id: number;
+        habitacion_id: number;
+        estado: string;
+        huespedes: number | null;
+        vigente: boolean;
+      }>(
+        `SELECT id, habitacion_id, estado, huespedes,
+          fecha_entrada <= (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date
+          AND fecha_salida > (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date AS vigente
+         FROM reservas WHERE codigo_corto=$1 FOR UPDATE`,
+        [codigo],
+      );
+      if (!resultado.rowCount)
+        throw new NotFoundException('Reserva no encontrada.');
+      const reserva = resultado.rows[0];
+      if (reserva.estado !== 'En curso' || !reserva.vigente)
+        throw new ConflictException(
+          'El cambio requiere una estancia en curso dentro de sus fechas.',
+        );
+      if (!reserva.huespedes)
+        throw new ConflictException(
+          'La reserva no tiene una cantidad de huéspedes válida.',
+        );
+      if (reserva.habitacion_id === body.habitacionId) {
+        await client.query('COMMIT');
+        return { habitacionId: reserva.habitacion_id };
+      }
+      const habitaciones = await client.query<{
+        id: number;
+        estado: string;
+        capacidad: number;
+      }>(
+        `SELECT h.id, h.estado, t.capacidad FROM habitaciones h
+         JOIN tipos_habitacion t ON t.id=h.tipo_id
+         WHERE h.id=ANY($1::integer[]) ORDER BY h.id FOR UPDATE OF h`,
+        [[reserva.habitacion_id, body.habitacionId]],
+      );
+      const origen = habitaciones.rows.find(
+        (habitacion) => habitacion.id === reserva.habitacion_id,
+      );
+      const destino = habitaciones.rows.find(
+        (habitacion) => habitacion.id === body.habitacionId,
+      );
+      if (!origen || origen.estado !== 'Ocupada')
+        throw new ConflictException('La habitación actual no está ocupada.');
+      if (!destino || destino.estado !== 'Disponible')
+        throw new ConflictException(
+          'La habitación elegida no está disponible.',
+        );
+      if (destino.capacidad < reserva.huespedes)
+        throw new ConflictException(
+          `La reserva tiene ${reserva.huespedes} huéspedes y la habitación elegida tiene capacidad para ${destino.capacidad}.`,
+        );
+      const conflicto = await client.query(
+        `SELECT 1 FROM reservas actual JOIN reservas otra ON otra.habitacion_id=$2
+         WHERE actual.id=$1 AND otra.id<>actual.id AND otra.estado IN ('Pendiente','Confirmada','En curso')
+           AND COALESCE(otra.ocupacion_desde, otra.fecha_entrada) < actual.fecha_salida
+           AND otra.fecha_salida > (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date LIMIT 1`,
+        [reserva.id, body.habitacionId],
+      );
+      if (conflicto.rowCount)
+        throw new ConflictException(
+          'La habitación elegida tiene una reserva que se solapa.',
+        );
+      await client.query(
+        "UPDATE reservas SET habitacion_id=$2, ocupacion_desde=(CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date WHERE id=$1",
+        [reserva.id, body.habitacionId],
+      );
+      await client.query(
+        "UPDATE habitaciones SET estado='En limpieza' WHERE id=$1",
+        [reserva.habitacion_id],
+      );
+      await client.query(
+        "UPDATE habitaciones SET estado='Ocupada' WHERE id=$1",
+        [body.habitacionId],
+      );
+      await client.query(
+        `INSERT INTO cambios_habitacion (reserva_id,origen_id,destino_id,fecha_cambio)
+         VALUES ($1,$2,$3,(CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date)`,
+        [reserva.id, reserva.habitacion_id, body.habitacionId],
+      );
+      await client.query('COMMIT');
+      return { habitacionId: body.habitacionId };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      if (['23P01', '40P01'].includes((error as { code?: string }).code ?? ''))
+        throw new ConflictException(
+          'La habitación ya no está disponible. Intenta nuevamente.',
+        );
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   private async cambiarEstancia(
     codigo: string,
     accion: 'iniciar' | 'finalizar',

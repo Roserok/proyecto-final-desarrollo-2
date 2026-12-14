@@ -74,7 +74,7 @@ export class App implements OnInit {
     try {
       this.tipos = await this.solicitud('tipos') as Tipo[];
       this.habitaciones = await this.solicitud('habitaciones') as Habitacion[];
-      if (this.auth.usuario()?.rol === 'administrador') await this.cargarReservas();
+      if (this.auth.personal()) await this.cargarReservas();
       this.error = '';
     } catch (error) { this.error = this.descripcion(error); }
   }
