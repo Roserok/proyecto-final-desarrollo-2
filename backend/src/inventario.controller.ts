@@ -149,6 +149,27 @@ export class InventarioController {
     ).rows;
   }
 
+  @Get('reservas-por-habitacion')
+  @Roles('administrador')
+  async reservasPorHabitacion() {
+    return (
+      await this.db.pool.query<Record<string, unknown>>(
+        `SELECT h.id, h.numero,
+          COALESCE(json_agg(json_build_object(
+            'codigo', r.codigo_corto,
+            'nombre', r.nombre_huesped,
+            'estado', r.estado,
+            'entrada', to_char(r.fecha_entrada, 'YYYY-MM-DD'),
+            'salida', to_char(r.fecha_salida, 'YYYY-MM-DD')
+          ) ORDER BY r.fecha_entrada, r.id) FILTER (WHERE r.id IS NOT NULL), '[]'::json) AS reservas
+         FROM habitaciones h
+         LEFT JOIN reservas r ON r.habitacion_id = h.id
+           AND r.estado IN ('Pendiente', 'Confirmada', 'En curso')
+         GROUP BY h.id ORDER BY h.numero`,
+      )
+    ).rows;
+  }
+
   @Post('habitaciones')
   async crearHabitacion(@Body() habitacion: Habitacion) {
     this.validarHabitacion(habitacion);
