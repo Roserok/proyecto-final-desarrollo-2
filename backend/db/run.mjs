@@ -3,7 +3,7 @@ import { Client } from 'pg';
 
 const mode = process.argv[2];
 if (!['migrate', 'seed'].includes(mode)) throw new Error('Usa migrate o seed');
-const client = new Client();
+const client = new Client({ connectionString: process.env.DATABASE_URL || undefined });
 await client.connect();
 try {
   await client.query('BEGIN');
