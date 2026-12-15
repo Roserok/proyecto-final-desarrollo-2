@@ -5,18 +5,20 @@
   @if (cargando) { <p role="status">Consultando el panel...</p> }
   @if (error) { <p role="alert">{{ error }}</p> }
   @if (resultado; as panel) {
-    <h2>Cuentas de reservas finalizadas — {{ panel.mes }}</h2>
-    <p>Hospedaje: {{ panel.cuentas.hospedaje | currency:'COP':'symbol-narrow':'1.0-2' }} — Consumos: {{ panel.cuentas.consumos | currency:'COP':'symbol-narrow':'1.0-2' }} — Total: {{ panel.cuentas.total | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
-    <p>Corresponde a reservas finalizadas cuya fecha de salida cae en el mes. Son valores registrados, no pagos confirmados; no incluye cargos de cancelación.</p>
+    <h2>Ingresos registrados — {{ panel.mes }}</h2>
+    <p>Hospedaje: {{ panel.cuentas.hospedaje | currency:'COP':'symbol-narrow':'1.0-2' }} — Consumos: {{ panel.cuentas.consumos | currency:'COP':'symbol-narrow':'1.0-2' }} — Cargos de cancelación: {{ panel.cuentas.cancelaciones | currency:'COP':'symbol-narrow':'1.0-2' }} — Total: {{ panel.cuentas.total | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
+    <p>Incluye cuentas finalizadas según su fecha real de salida y cargos de cancelación registrados en el mes. Son valores registrados, no pagos confirmados.</p>
     @if (panel.cuentas.sin_total) { <p role="alert">Hay {{ panel.cuentas.sin_total }} reservas finalizadas sin valor de hospedaje registrado. El total está incompleto.</p> }
+    @if (panel.cuentas.sin_fecha_salida) { <p role="alert">Hay {{ panel.cuentas.sin_fecha_salida }} reservas antiguas con salida prevista en el mes sin fecha real de salida. Sus cuentas no están incluidas.</p> }
     <h2>Reservas por estado</h2>
     <p>Reservas con fecha de entrada en el mes, agrupadas por su estado actual.</p>
     <ul>@for (estado of panel.estados; track estado.estado) { <li>{{ estado.estado }}: {{ estado.cantidad }}</li> }</ul>
     <h2>Ocupación diaria</h2>
-    <p>Habitaciones con noches reservadas, incluidas las pendientes; no representa necesariamente huéspedes presentes. Las reservas canceladas se excluyen.</p>
+    <p>Habitaciones ocupadas durante alguna parte del día, según los registros de entrada, salida y cambios de habitación. El total corresponde a las habitaciones actuales. El día de hoy se cuenta hasta este momento.</p>
+    @if (panel.ocupacion_incompleta) { <p role="alert">Hay {{ panel.ocupacion_incompleta }} estancias antiguas previstas en este mes sin fechas reales completas. La ocupación puede estar incompleta.</p> }
     <table>
-      <thead><tr><th>Fecha</th><th>Habitaciones reservadas</th><th>Total de habitaciones</th><th>Porcentaje</th></tr></thead>
-      <tbody>@for (dia of panel.ocupacion; track dia.fecha) { <tr><td>{{ dia.fecha }}</td><td>{{ dia.reservadas }}</td><td>{{ dia.total }}</td><td>{{ (dia.total ? dia.reservadas / dia.total : 0) | percent:'1.0-1' }}</td></tr> }</tbody>
+      <thead><tr><th>Fecha</th><th>Habitaciones ocupadas</th><th>Total de habitaciones</th><th>Porcentaje</th></tr></thead>
+      <tbody>@for (dia of panel.ocupacion; track dia.fecha) { <tr><td>{{ dia.fecha }}</td><td>{{ dia.ocupadas === null ? 'Aún no disponible' : dia.ocupadas }}</td><td>{{ dia.total }}</td><td>@if (dia.ocupadas !== null) { {{ (dia.total ? dia.ocupadas / dia.total : 0) | percent:'1.0-1' }} } @else { — }</td></tr> }</tbody>
     </table>
   }
 </section>

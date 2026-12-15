@@ -5,9 +5,10 @@ import { Auth } from './auth';
 
 interface PanelResultado {
   mes: string;
-  ocupacion: { fecha: string; reservadas: number; total: number }[];
+  ocupacion: { fecha: string; ocupadas: number | null; total: number }[];
   estados: { estado: string; cantidad: number }[];
-  cuentas: { hospedaje: string; consumos: string; total: string; sin_total: number };
+  cuentas: { hospedaje: string; consumos: string; cancelaciones: string; total: string; sin_total: number; sin_fecha_salida: number };
+  ocupacion_incompleta: number;
 }
 
 @Component({ selector: 'app-panel', imports: [CommonModule, FormsModule], templateUrl: './panel.html' })

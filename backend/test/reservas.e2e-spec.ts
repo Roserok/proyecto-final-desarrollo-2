@@ -210,6 +210,18 @@ describe('Creación de reservas', () => {
         .post('/reservas/' + codigo + '/finalizar')
         .expect(201);
       expect(fin.body).toEqual({ estado: 'Finalizada' });
+      const fechas = await db.pool.query<{
+        inicio_estancia: Date;
+        fin_estancia: Date;
+      }>(
+        'SELECT inicio_estancia, fin_estancia FROM reservas WHERE codigo_corto = $1',
+        [codigo],
+      );
+      expect(fechas.rows[0].inicio_estancia).toBeInstanceOf(Date);
+      expect(fechas.rows[0].fin_estancia).toBeInstanceOf(Date);
+      expect(fechas.rows[0].fin_estancia.getTime()).toBeGreaterThanOrEqual(
+        fechas.rows[0].inicio_estancia.getTime(),
+      );
       const limpieza = await db.pool.query<{ estado: string }>(
         'SELECT estado FROM habitaciones WHERE id = $1',
         [id],

@@ -334,10 +334,13 @@ export class ReservasController {
           'El estado de la habitación no permite esta operación.',
         );
       const estadoNuevo = accion === 'iniciar' ? 'En curso' : 'Finalizada';
-      await client.query('UPDATE reservas SET estado = $2 WHERE id = $1', [
-        actual.id,
-        estadoNuevo,
-      ]);
+      await client.query(
+        `UPDATE reservas SET estado = $2,
+        inicio_estancia = CASE WHEN $3 = 'iniciar' THEN CURRENT_TIMESTAMP ELSE inicio_estancia END,
+        fin_estancia = CASE WHEN $3 = 'finalizar' THEN CURRENT_TIMESTAMP ELSE fin_estancia END
+        WHERE id = $1`,
+        [actual.id, estadoNuevo, accion],
+      );
       await client.query('UPDATE habitaciones SET estado = $2 WHERE id = $1', [
         actual.habitacion_id,
         accion === 'iniciar' ? 'Ocupada' : 'En limpieza',
