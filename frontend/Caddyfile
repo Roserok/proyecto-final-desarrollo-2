@@ -1,0 +1,15 @@
+{
+  auto_https off
+}
+
+:{$PORT:8080} {
+  handle_path /api/* {
+    reverse_proxy {$BACKEND_URL:localhost:3000}
+  }
+
+  handle {
+    root * /app/dist/frontend/browser
+    try_files {path} /index.html
+    file_server
+  }
+}
