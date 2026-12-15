@@ -99,6 +99,8 @@ docker compose stop db
 
 ## Publicación de versiones
 
+Para preparar el despliegue automático, consulta la [guía de Railway, GHCR y Neon](docs/despliegue-railway-neon.md).
+
 El proyecto utiliza versionado semántico con etiquetas como `v0.1.0`.
 Antes de cada entrega, registra los cambios en `CHANGELOG.md`, integra la
 versión en `main` y crea y sube una etiqueta sobre el commit de la entrega:
