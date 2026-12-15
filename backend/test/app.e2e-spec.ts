@@ -34,6 +34,18 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
+  it('/metrics refleja las solicitudes completadas sin exponer sus datos', async () => {
+    await request(app.getHttpServer())
+      .get('/ruta-inexistente?dato=privado')
+      .expect(404);
+    const respuesta = await request(app.getHttpServer())
+      .get('/metrics')
+      .expect(200);
+    expect(respuesta.headers['content-type']).toContain('text/plain');
+    expect(respuesta.text).toContain('hotel_http_solicitudes_total 1');
+    expect(respuesta.text).not.toContain('privado');
+  });
+
   it('/version indica la versión y el commit configurados', async () => {
     const respuesta = await request(app.getHttpServer())
       .get('/version')
