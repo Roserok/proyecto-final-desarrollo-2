@@ -50,11 +50,12 @@ describe('Panel administrativo', () => {
     );
     totalHabitaciones = conteo.rows[0].total;
     await db.pool.query(
-      `INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado, total)
-       VALUES ($1, '2099-01-30', '2099-02-02', 'Finalizada', 300),
-              ($2, '2099-02-02', '2099-02-04', 'Confirmada', 200),
-              ($1, '2099-02-04', '2099-02-05', 'Cancelada', 100),
-              ($1, '2099-02-10', '2099-02-12', 'Finalizada', NULL)`,
+      `INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado, total, inicio_estancia, fin_estancia, cancelada_en, cargo_cancelacion)
+       VALUES ($1, '2001-01-30', '2001-03-02', 'Finalizada', 300, '2001-01-30 15:00-05', '2001-02-02 10:00-05', NULL, NULL),
+              ($2, '2001-02-02', '2001-02-04', 'Confirmada', 200, NULL, NULL, NULL, NULL),
+              ($1, '2001-02-04', '2001-02-05', 'Cancelada', 100, NULL, NULL, '2001-02-04 12:00-05', 10),
+              ($1, '2001-02-10', '2001-02-12', 'Finalizada', NULL, '2001-02-10 15:00-05', '2001-02-12 10:00-05', NULL, NULL),
+              ($1, '2001-02-20', '2001-02-21', 'Finalizada', 500, NULL, NULL, NULL, NULL)`,
       [rooms.rows[0].id, rooms.rows[1].id],
     );
     const dotacion = await db.pool.query<{ id: number }>(
@@ -113,39 +114,79 @@ describe('Panel administrativo', () => {
       .expect(400);
   });
 
-  it('calcula noches, estados y cuentas con criterios mensuales explícitos', async () => {
+  it('calcula estancias reales, estados y cuentas del mes y advierte de datos antiguos', async () => {
     const response = await request(app.getHttpServer())
-      .get('/panel?mes=2099-02')
+      .get('/panel?mes=2001-02')
       .auth(admin, { type: 'bearer' })
       .expect(200);
     const data = response.body as {
-      ocupacion: { fecha: string; reservadas: number; total: number }[];
+      ocupacion: { fecha: string; ocupadas: number; total: number }[];
       estados: { estado: string; cantidad: number }[];
       cuentas: {
         hospedaje: string;
         consumos: string;
+        cancelaciones: string;
         total: string;
         sin_total: number;
+        sin_fecha_salida: number;
       };
+      ocupacion_incompleta: number;
     };
     expect(data.ocupacion).toHaveLength(28);
-    expect(data.ocupacion.find((d) => d.fecha === '2099-02-01')).toEqual({
-      fecha: '2099-02-01',
-      reservadas: 1,
+    expect(data.ocupacion.find((d) => d.fecha === '2001-02-01')).toEqual({
+      fecha: '2001-02-01',
+      ocupadas: 1,
       total: totalHabitaciones,
     });
-    expect(
-      data.ocupacion.find((d) => d.fecha === '2099-02-04')?.reservadas,
-    ).toBe(0);
+    expect(data.ocupacion.find((d) => d.fecha === '2001-02-03')?.ocupadas).toBe(
+      0,
+    );
     expect(data.estados.find((e) => e.estado === 'Confirmada')?.cantidad).toBe(
       1,
     );
     expect(data.estados.find((e) => e.estado === 'Finalizada')?.cantidad).toBe(
-      1,
+      2,
     );
     expect(Number(data.cuentas.hospedaje)).toBe(300);
     expect(Number(data.cuentas.consumos)).toBe(20);
-    expect(Number(data.cuentas.total)).toBe(320);
+    expect(Number(data.cuentas.cancelaciones)).toBe(10);
+    expect(Number(data.cuentas.total)).toBe(330);
     expect(data.cuentas.sin_total).toBe(1);
+    expect(data.cuentas.sin_fecha_salida).toBe(1);
+    expect(data.ocupacion_incompleta).toBe(1);
+  });
+
+  it('atribuye cada tramo a la habitación ocupada antes y después de un cambio', async () => {
+    const reserva = await db.pool.query<{ id: number }>(
+      `INSERT INTO reservas (habitacion_id, fecha_entrada, fecha_salida, estado, total, inicio_estancia, fin_estancia)
+       VALUES ($1, '2001-02-15', '2001-02-18', 'Finalizada', 0, '2001-02-15 15:00-05', '2001-02-17 10:00-05') RETURNING id`,
+      [roomIds[1]],
+    );
+    try {
+      await db.pool.query(
+        `INSERT INTO cambios_habitacion (reserva_id, origen_id, destino_id, fecha_cambio, creado_en)
+         VALUES ($1, $2, $3, '2001-02-16', '2001-02-16 12:00-05')`,
+        [reserva.rows[0].id, roomIds[0], roomIds[1]],
+      );
+      const response = await request(app.getHttpServer())
+        .get('/panel?mes=2001-02')
+        .auth(admin, { type: 'bearer' })
+        .expect(200);
+      const dias = (
+        response.body as { ocupacion: { fecha: string; ocupadas: number }[] }
+      ).ocupacion;
+      expect(dias.find((d) => d.fecha === '2001-02-15')?.ocupadas).toBe(1);
+      expect(dias.find((d) => d.fecha === '2001-02-16')?.ocupadas).toBe(2);
+      expect(dias.find((d) => d.fecha === '2001-02-17')?.ocupadas).toBe(1);
+      expect(dias.find((d) => d.fecha === '2001-02-18')?.ocupadas).toBe(0);
+    } finally {
+      await db.pool.query(
+        'DELETE FROM cambios_habitacion WHERE reserva_id = $1',
+        [reserva.rows[0].id],
+      );
+      await db.pool.query('DELETE FROM reservas WHERE id = $1', [
+        reserva.rows[0].id,
+      ]);
+    }
   });
 });
