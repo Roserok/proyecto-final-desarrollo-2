@@ -16,6 +16,7 @@ El frontend y el backend son servicios separados en Railway. PostgreSQL está en
    | `RAILWAY_FRONTEND_SERVICE_ID` | ID del servicio del frontend. |
    | `BACKEND_URL` | URL HTTPS pública del backend, sin `/health`. |
    | `FRONTEND_URL` | URL HTTPS pública del frontend, sin `/api`. |
+   | `RAILWAY_DEPLOY_ENABLED` | `true` para habilitar despliegues; omitirla o usar `false` mantiene Railway apagado. |
 
 El token de Railway permite modificar servicios: limita el acceso a los secretos y reemplázalo si se expone. Las credenciales de Neon permanecen en Railway, no en GitHub Actions.
 
@@ -23,7 +24,7 @@ El token de Railway permite modificar servicios: limita el acceso a los secretos
 
 Cuando CI termina satisfactoriamente para un push a `main`, Actions construye `backend/Dockerfile` y publica `ghcr.io/propietario/repositorio:<commit-completo>`. La etiqueta identifica el commit y no se publica `latest`. El trabajo de despliegue omite commits que ya no sean la punta de `main`, actualiza la imagen del backend, inicia el despliegue y espera su resultado. Después despliega el mismo commit del frontend y comprueba `/health` y `/version` tanto directamente como a través de `/api`, además de la respuesta HTML del frontend.
 
-También puede iniciarse desde Actions → Despliegue Railway → Run workflow, seleccionando `main`. Cada ejecución puede encender los servicios y consumir créditos. Las ejecuciones se serializan, pero la publicación de imagen y el estado de Railway deben revisarse ante un error; la primera ejecución real requiere comprobar que Railway haya tomado la imagen esperada.
+También puede iniciarse desde Actions → Despliegue Railway → Run workflow, seleccionando `main`. GitHub solo permite lanzar este workflow manualmente una vez que el archivo esté en la rama principal. El trabajo de despliegue se omite hasta configurar `RAILWAY_DEPLOY_ENABLED=true`; aun así, la imagen se publica. Cada despliegue habilitado puede encender los servicios y consumir créditos. Las ejecuciones se serializan, pero la publicación de imagen y el estado de Railway deben revisarse ante un error; la primera ejecución real requiere comprobar que Railway haya tomado la imagen esperada.
 
 `/health` comprueba la conexión a PostgreSQL; no sustituye probar manualmente el inicio de sesión y los flujos de reservas. `/version` debe mostrar el commit publicado. El frontend puede estar en un commit más reciente si existe un despliegue externo simultáneo; mantén desactivado el autodespliegue de Railway para evitar carreras.
 

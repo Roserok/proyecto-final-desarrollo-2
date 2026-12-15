@@ -59,7 +59,7 @@ jobs:
 
   desplegar:
     needs: publicar
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.solo_publicar }}
+    if: ${{ vars.RAILWAY_DEPLOY_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.solo_publicar) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
