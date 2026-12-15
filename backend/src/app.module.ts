@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { InventarioController } from './inventario.controller';
@@ -16,6 +16,9 @@ import { DotacionController } from './dotacion.controller';
 import { VersionController } from './version.controller';
 import { RecepcionController } from './recepcion.controller';
 import { PanelController } from './panel.controller';
+import { MetricasController } from './metricas.controller';
+import { MetricasService } from './metricas.service';
+import { ObservabilidadMiddleware } from './observabilidad.middleware';
 
 @Module({
   imports: [
@@ -41,7 +44,18 @@ import { PanelController } from './panel.controller';
     RecepcionController,
     DotacionController,
     PanelController,
+    MetricasController,
   ],
-  providers: [AppService, DatabaseService, AuthService, AuthGuard],
+  providers: [
+    AppService,
+    DatabaseService,
+    AuthService,
+    AuthGuard,
+    MetricasService,
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(ObservabilidadMiddleware).forRoutes('*');
+  }
+}
