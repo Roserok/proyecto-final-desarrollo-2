@@ -1,1 +1,384 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --ink: #123d3d;
+  --deep: #092e30;
+  --sand: #f8f6f0;
+  --gold: #946733;
+  --line: #d9ded7;
+  --title: Georgia, 'Times New Roman', serif;
+  --edge: max(6vw, (100vw - 1280px)/2);
+  color: var(--ink);
+  background: var(--sand);
+  font:
+    16px/1.55 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 4px;
+}
+button,
+bh-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+button {
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  padding: 12px 21px;
+  background: var(--ink);
+  color: white;
+  transition: 0.22s;
+}
+button:hover {
+  background: #215959;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid #c68d46;
+  outline-offset: 3px;
+}
+.borde,
+.texto,
+.cerrar,
+li button {
+  color: var(--ink);
+  background: transparent;
+  border-color: #b4bfba;
+}
+.texto,
+.cerrar {
+  border: 0;
+  padding-inline: 0;
+}
+.borde:hover,
+.texto:hover,
+.cerrar:hover,
+li button:hover {
+  background: #e1eae5;
+}
+.peligro {
+  color: #923726;
+  background: #fff2eb;
+}
+h1,
+h2,
+h3 {
+  font: normal 2rem/1.14 var(--title);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(35px, 4vw, 52px);
+}
+h3 {
+  font-size: 25px;
+  margin: 30px 0 14px;
+}
+small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+p {
+  margin: 12px 0;
+  color: #506463;
+}
+input,
+select {
+  padding: 11px 13px;
+  background: white;
+  border: 1px solid #b9c7c4;
+  width: 100%;
+  font-size: 16px;
+}
+input[type='checkbox'] {
+  width: auto;
+  accent-color: var(--ink);
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+}
+label:has([type='checkbox']) {
+  display: flex;
+  margin: 18px 0;
+}
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin: 24px 0;
+}
+form label {
+  flex: 1 1 170px;
+}
+dialog {
+  border: none;
+  background: var(--sand);
+  color: var(--ink);
+  padding: clamp(24px, 4vw, 48px);
+  width: min(460px, 93vw);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #041e25a8;
+}
+dialog[open],
+.trabajo section,
+article,
+[role='status'],
+[role='alert'] {
+  animation: entrar 0.32s ease-out;
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+dialog form {
+  display: grid;
+  margin-bottom: 0;
+}
+dialog label {
+  margin-top: 12px;
+}
+dialog h2 {
+  margin-bottom: 20px;
+}
+.cerrar {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  width: 42px;
+}
+[role='status'],
+[role='alert'] {
+  padding: 14px 18px;
+  background: #dfede5;
+  color: #184333;
+  border-left: 3px solid;
+}
+[role='alert'] {
+  color: #873721;
+  background: #faeee7;
+}
+button:disabled:has(bh-icon) bh-icon {
+  animation: giro 1s linear infinite;
+}
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+footer {
+  margin-top: 70px;
+  padding: 20px var(--edge);
+  background: var(--deep);
+  overflow-wrap: anywhere;
+}
+footer p {
+  font-size: 13px;
+  color: #dae8df;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.trabajo section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: clamp(16px, 3vw, 36px);
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.trabajo h1,
+.trabajo h2,
+.trabajo label {
+  margin-bottom: 14px;
+}
+.trabajo button {
+  margin: 3px 5px 3px 0;
+}
+.trabajo form {
+  padding: 20px;
+  background: #f3f5f1;
+  border-radius: 5px;
+}
+.trabajo form label {
+  margin: 0;
+}
+.trabajo ul {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.trabajo li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+li button {
+  padding: 7px 12px;
+}
+.trabajo strong {
+  background: #fbe5d6;
+  color: #81351b;
+  padding: 4px 9px;
+}
+.mapa,
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.trabajo .mapa > li,
+.metricas > div {
+  padding: 16px;
+  background: #f2f5ef;
+  font-weight: 600;
+}
+.mapa li li {
+  font-weight: 400;
+  font-size: 14px;
+  padding: 4px 0;
+}
+.mapa li ul {
+  margin: 4px 0;
+}
+.metricas span {
+  display: block;
+  font: 28px var(--title);
+  margin-top: 10px;
+}
+.metricas > div:last-child,
+thead th {
+  background: var(--ink);
+  color: white;
+}
+.tabla {
+  overflow: auto;
+  max-height: 60vh;
+}
+table {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+tbody tr:hover {
+  background: #eff5f3;
+}
+@media (max-width: 600px) {
+  .trabajo form {
+    padding: 12px;
+  }
+  .trabajo form button {
+    width: 100%;
+  }
+  .trabajo h2 {
+    font-size: 28px;
+  }
+  th,
+  td {
+    padding: 7px;
+  }
+}
+
+.pestanas {
+  margin: 18px 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.pestanas button[aria-pressed='false'] {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.fila {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 2fr 2fr auto auto;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .fila {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fila b {
+    grid-column: 1/-1;
+  }
+  .pestanas button {
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transition:
+      opacity 0.18s,
+      display 0.18s allow-discrete,
+      overlay 0.18s allow-discrete;
+  }
+  dialog:not([open]) {
+    opacity: 0;
+  }
+}

@@ -1,8 +1,144 @@
-:host { display: block; font-family: Arial, sans-serif; }
-main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-section { margin: 2rem 0; }
-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
-label { display: grid; gap: 0.25rem; }
-li { margin: 0.5rem 0; }
-button { margin-right: 0.35rem; }
-[role="alert"] { color: #a00000; }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--deep);
+  color: white;
+  position: relative;
+  z-index: 3;
+  padding: 0 var(--edge);
+  height: 92px;
+}
+.portada {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+  border-bottom: 1px solid #ffffff40;
+}
+header button,
+aside button {
+  background: none;
+  color: inherit;
+}
+header button:hover,
+header .actual {
+  background: none;
+  color: #ffe1ae;
+}
+.marca {
+  font: 36px var(--title);
+  letter-spacing: -1px;
+  padding: 0;
+}
+.marca img {
+  filter: brightness(0) invert();
+  width: 45px;
+}
+.sesion {
+  border-color: #ffffffa6;
+  padding: 10px 18px;
+}
+.hamb {
+  display: none;
+}
+.trabajo {
+  display: flex;
+  gap: 4vw;
+  padding: 42px var(--edge);
+  min-height: 75vh;
+}
+.contenido {
+  min-width: 0;
+  flex: 1;
+}
+.trabajo .contenido {
+  max-width: 1150px;
+  margin: auto auto 0;
+  margin-top: 0;
+}
+aside {
+  flex: none;
+  width: 190px;
+  align-self: start;
+  position: sticky;
+  top: 24px;
+}
+aside button {
+  width: 100%;
+  justify-content: start;
+  font-size: 16px;
+}
+aside .actual,
+aside button:hover {
+  background: var(--ink);
+  color: white;
+}
+@media (max-width: 920px) {
+  header {
+    height: 76px;
+    gap: 12px;
+  }
+  .marca {
+    font-size: 29px;
+    margin-right: auto;
+  }
+  .marca img {
+    width: 35px;
+  }
+  .hamb {
+    display: flex;
+    padding: 8px;
+  }
+  nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--deep);
+    padding: 16px;
+  }
+  nav.abierto {
+    display: grid;
+  }
+  .sesion {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .trabajo {
+    display: block;
+    padding-top: 12px;
+  }
+  aside {
+    display: flex;
+    overflow: auto;
+    width: 100%;
+    position: static;
+    margin-bottom: 28px;
+  }
+  aside small {
+    display: none;
+  }
+  aside button {
+    flex: none;
+    width: auto;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    gap: 5px;
+    padding-inline: 4vw;
+  }
+  .marca {
+    font-size: 26px;
+    gap: 5px;
+  }
+  .sesion {
+    white-space: nowrap;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .hamb {
+    padding: 5px;
+  }
+}
