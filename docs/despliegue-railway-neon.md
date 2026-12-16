@@ -36,3 +36,13 @@ También puede iniciarse desde Actions → Despliegue Railway → Run workflow, 
 4. Si se deben conservar créditos, en Railway → Deployments → menú del despliegue activo → Remove para cada servicio. Esto detiene el despliegue, no elimina los servicios ni la base de Neon. Una ejecución posterior del flujo los vuelve a iniciar.
 
 Nunca ejecutes la semilla de datos automáticamente en cada despliegue ni guardes contraseñas de demostración en el código. Para volver a una versión previa, coordina el procedimiento con la tarea de recuperación y verifica las migraciones compatibles antes de aplicarlo.
+
+## Monitor externo
+
+El workflow `Monitor externo de disponibilidad` se ejecuta desde GitHub, separado de Railway. Comprueba que el frontend responda con HTML y que `/api/health` confirme el backend y la conexión a PostgreSQL. Se puede ejecutar manualmente desde Actions; la comprobación programada cada 10 minutos se activa con la variable de Actions `MONITOR_ENABLED=true`. Utiliza la misma variable `FRONTEND_URL` del despliegue. GitHub puede retrasar o suspender ejecuciones programadas, por lo que no garantiza intervalos exactos. Configura las notificaciones de fallo de GitHub para recibir avisos y comprueba que lleguen. Las consultas periódicas pueden mantener activos los servicios y consumir créditos de Railway; desactiva el monitor con `MONITOR_ENABLED=false` si los servicios se apagan para conservarlos.
+
+## Recuperación manual
+
+El workflow `Recuperar versión en Railway` despliega una imagen GHCR existente y el frontend del mismo commit. Desde Actions, elige el workflow en `main`, indica el commit completo y confirma que revisaste la compatibilidad de las migraciones con la base actual. La imagen debe estar publicada y accesible, y el commit debe pertenecer al historial de `main` y ser posterior a la integración con Neon. Antes de ejecutar, compara las migraciones posteriores a esa versión y confirma que el código antiguo pueda usar el esquema actual; una migración aditiva no garantiza compatibilidad por sí sola.
+
+La recuperación no restaura datos ni ejecuta la semilla. Comparte una cola con el despliegue automático, verifica `/health` y `/version` y puede consumir créditos. Si falla a mitad de camino, backend y frontend podrían quedar en versiones distintas: revisa Railway y vuelve a desplegar una versión compatible en ambos. Un despliegue posterior de `main` puede reemplazar la versión recuperada. Los workflows manuales se pueden ejecutar desde GitHub solo después de integrar el archivo en la rama principal.

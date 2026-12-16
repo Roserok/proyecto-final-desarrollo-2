@@ -40,6 +40,11 @@ jobs:
               exit 1
             fi
           done < /tmp/commit-subjects
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Probar monitor y recuperación
+        run: node --test scripts/monitor-externo.test.mjs scripts/recuperar-railway.test.mjs
 
   lint:
     name: ESLint del backend
