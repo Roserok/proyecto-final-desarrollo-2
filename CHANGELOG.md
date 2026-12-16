@@ -3,6 +3,11 @@
 Los cambios del proyecto se documentan aquí por versión, siguiendo el formato de
 versionado semántico: mayor.menor.parche.
 
+## Sin publicar
+
+- Actualización de la presentación de la cuenta PDF con los colores del hotel.
+- Documentación del funcionamiento actual, la URL pública y las pruebas del proyecto.
+
 ## 0.3.0
 
 - Gestión de dotación, existencias bajas y consumos de minibar por habitación.
