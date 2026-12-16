@@ -1,93 +1,214 @@
-<main>
-  <section aria-labelledby="titulo-acceso">
-    <h1 id="titulo-acceso">Acceso</h1>
-    @if (auth.usuario(); as usuario) {
-      <p>Sesión iniciada: {{ usuario.email }} ({{ usuario.rol }})</p>
-      <button type="button" (click)="salir()">Cerrar sesión</button>
-    } @else {
-      <label>Correo <input type="email" [(ngModel)]="email" autocomplete="email"></label>
-      <label>Contraseña <input type="password" [(ngModel)]="clave" autocomplete="current-password"></label>
-      <button type="button" (click)="acceso('login')">Iniciar sesión</button>
-      <button type="button" (click)="acceso('registro')">Crear cuenta de huésped</button>
+<header [class.portada]="vista === 'Inicio'">
+  <button class="marca" (click)="ir('Inicio')"><img src="bahia.svg" alt="" />Bahía</button>
+  <nav [class.abierto]="menu" aria-label="Principal">
+    <button [class.actual]="vista === 'Inicio'" (click)="ir('Inicio')">Inicio</button>
+    <button (click)="ir('Inicio'); catalogo.verSalas()">Habitaciones</button>
+    <button
+      [class.actual]="vista === 'Reservas'"
+      (click)="auth.usuario() ? ir('Reservas') : abrir(login, 'Reservas')"
+    >
+      Mi reserva
+    </button>
+    @if (auth.personal()) {
+      <button (click)="ir('Recepción')">Operación</button>
     }
-    @if (errorAcceso) { <p role="alert">{{ errorAcceso }}</p> }
-    @if (mensajeAcceso) { <p role="status">{{ mensajeAcceso }}</p> }
-  </section>
-  <app-catalogo />
-  @if (auth.usuario()?.rol === 'administrador') { <app-panel /> }
-  @if (auth.personal()) {
-  <app-calendario />
-  <app-dotacion />
-    <section aria-labelledby="titulo-reservas-habitacion">
-      <h2 id="titulo-reservas-habitacion">Reservas por habitación</h2>
-      <p>Reservas pendientes, confirmadas y en curso, incluidas las futuras.</p>
-      <button type="button" (click)="cargarReservas()">Actualizar reservas</button>
-      @if (errorReservas) { <p role="alert">{{ errorReservas }}</p> }
-      <ul>
-        @for (habitacion of habitacionesReservas; track habitacion.id) {
-          <li>Habitación {{ habitacion.numero }}
-            <ul>
-              @for (reserva of habitacion.reservas; track $index) {
-                <li>Código: {{ reserva.codigo ?? 'Sin código' }} — Huésped: {{ reserva.nombre ?? 'Sin nombre' }} —
-                  {{ reserva.estado }} — {{ reserva.entrada }} a {{ reserva.salida }}</li>
-              } @empty { <li>Sin reservas activas.</li> }
-            </ul>
-          </li>
-        }
-      </ul>
-    </section>
-  <h1>Inventario de habitaciones</h1>
-  @if (error) { <p role="alert">{{ error }}</p> }
-  @if (mensaje) { <p role="status">{{ mensaje }}</p> }
-
-  <section>
-    <h2>Tipos de habitación</h2>
-    <form (ngSubmit)="guardarTipo()">
-      <label>Nombre <input name="nombre" [(ngModel)]="tipo.nombre" required></label>
-      <label>Capacidad <input name="capacidad" type="number" min="1" step="1" [(ngModel)]="tipo.capacidad" required></label>
-      <label>Tarifa por noche <input name="tarifa" type="number" min="0" step="0.01" [(ngModel)]="tipo.tarifa_noche" required></label>
-      <label>Amenidades, separadas por comas <input name="amenidades" [(ngModel)]="tipo.amenidades"></label>
-      <label>Enlaces de imágenes, separados por comas <input name="imagenes" [(ngModel)]="tipo.imagenes"></label>
-      <button type="submit">Guardar tipo</button>
-      @if (tipoId !== null) { <button type="button" (click)="cancelarTipo()">Cancelar edición</button> }
-    </form>
-    <ul>
-      @for (item of tipos; track item.id) {
-        <li>{{ item.nombre }} — capacidad {{ item.capacidad }} — tarifa {{ item.tarifa_noche }}
-          <button type="button" (click)="editarTipo(item)">Editar</button>
-          <button type="button" (click)="eliminar('tipos', item.id)">Eliminar</button>
-        </li>
-      } @empty { <li>No hay tipos registrados.</li> }
-    </ul>
-  </section>
-
-  <section>
-    <h2>Habitaciones</h2>
-    <form (ngSubmit)="guardarHabitacion()">
-      <label>Número <input name="numero" [(ngModel)]="habitacion.numero" required></label>
-      <label>Tipo
-        <select name="tipo" [(ngModel)]="habitacion.tipo_id" required>
-          <option [ngValue]="0">Selecciona un tipo</option>
-          @for (item of tipos; track item.id) { <option [ngValue]="item.id">{{ item.nombre }}</option> }
-        </select>
-      </label>
-      <label>Estado
-        <select name="estado" [(ngModel)]="habitacion.estado">
-          @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
-        </select>
-      </label>
-      <button type="submit">Guardar habitación</button>
-      @if (habitacionId !== null) { <button type="button" (click)="cancelarHabitacion()">Cancelar edición</button> }
-    </form>
-    <ul>
-      @for (item of habitaciones; track item.id) {
-        <li>{{ item.numero }} — {{ item.tipo_nombre }} — {{ item.estado }}
-          <button type="button" (click)="editarHabitacion(item)">Editar</button>
-          <button type="button" (click)="eliminar('habitaciones', item.id)">Eliminar</button>
-        </li>
-      } @empty { <li>No hay habitaciones registradas.</li> }
-    </ul>
-  </section>
+  </nav>
+  @if (auth.usuario(); as u) {
+    <button class="sesion" (click)="cuenta.showModal()"><bh-icon name="user" />Mi cuenta</button>
+  } @else {
+    <button class="sesion" (click)="abrir(login)"><bh-icon name="user" />Iniciar sesión</button>
   }
-  <app-version />
+  <button class="hamb" aria-label="Menú" [attr.aria-expanded]="menu" (click)="menu = !menu">
+    <bh-icon [name]="menu ? 'close' : 'menu'" />
+  </button>
+</header>
+<dialog #cuenta aria-label="Mi cuenta">
+  <button class="cerrar" aria-label="Cerrar" (click)="cuenta.close()"><bh-icon name="close" /></button>
+  <h2>Mi cuenta</h2>
+  <p>{{ auth.usuario()?.email }}</p>
+  <p>{{ auth.usuario()?.rol }}</p>
+  <button (click)="cuenta.close(); salir(); catalogo.reiniciar()">Cerrar sesión</button>
+</dialog>
+<dialog #login aria-labelledby="titulo-acceso">
+  <button class="cerrar" aria-label="Cerrar" (click)="login.close()"><bh-icon name="close" /></button>
+  <small>Acceso · Hotel Bahía</small>
+  <h2 id="titulo-acceso">{{ registro ? 'Crear cuenta de huésped' : 'Iniciar sesión' }}</h2>
+  <form (ngSubmit)="acceso(registro ? 'registro' : 'login', login)" ngNativeValidate>
+    <label
+      >Correo electrónico<input type="email" name="email" [(ngModel)]="email" autocomplete="email" required
+    /></label>
+    <label
+      >Contraseña<input
+        type="password"
+        name="clave"
+        [(ngModel)]="clave"
+        minlength="8"
+        placeholder="Mínimo 8 caracteres"
+        [attr.autocomplete]="registro ? 'new-password' : 'current-password'"
+        required
+    /></label>
+    @if (errorAcceso) {
+      <p role="alert">{{ errorAcceso }}</p>
+    }
+    @if (mensajeAcceso) {
+      <p role="status">{{ mensajeAcceso }}</p>
+    }
+    <button [disabled]="esperando">
+      {{ esperando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}
+    </button>
+    <button type="button" class="texto" (click)="registro = !registro; errorAcceso = mensajeAcceso = ''">
+      {{ registro ? 'Ya tengo cuenta' : 'Crear cuenta de huésped' }}
+    </button>
+  </form>
+</dialog>
+<main [class.trabajo]="vista !== 'Inicio'">
+  @if (auth.personal() && vista !== 'Inicio') {
+    <aside>
+      <small>{{ auth.usuario()?.rol }}</small>
+      @for (item of ['Recepción', 'Reservas', 'Calendario', 'Inventario', 'Dotación', 'Panel']; track item) {
+        @if (item !== 'Panel' || auth.usuario()?.rol === 'administrador') {
+          <button [class.actual]="vista === item" (click)="ir(item)">{{ item }}</button>
+        }
+      }
+    </aside>
+  }
+  <div class="contenido">
+    <app-catalogo #catalogo [vista]="vista" (acceder)="abrir(login)" />
+    @if (auth.personal()) {
+      @if (vista === 'Panel' && auth.usuario()?.rol === 'administrador') {
+        <app-panel />
+      }
+      @if (vista === 'Calendario') {
+        <app-calendario />
+      }
+      <app-dotacion [hidden]="vista !== 'Dotación'" />
+      @if (vista === 'Recepción') {
+        <section aria-labelledby="titulo-reservas-habitacion">
+          <h2 id="titulo-reservas-habitacion">Reservas por habitación</h2>
+          <p>Reservas pendientes, confirmadas y en curso, incluidas las futuras.</p>
+          <button type="button" (click)="cargarReservas()">Actualizar reservas</button>
+          @if (errorReservas) {
+            <p role="alert">{{ errorReservas }}</p>
+          }
+          <ul class="mapa">
+            @for (habitacion of habitacionesReservas; track habitacion.id) {
+              <li>
+                Habitación {{ habitacion.numero }}
+                <ul>
+                  @for (reserva of habitacion.reservas; track $index) {
+                    <li>
+                      @if (reserva.codigo) {
+                        <button class="borde" (click)="catalogo.usarCodigo(reserva.codigo); ir('Reservas')">
+                          {{ reserva.codigo }}
+                        </button>
+                      } @else {
+                        Sin código
+                      }
+                      Huésped: {{ reserva.nombre ?? 'Sin nombre' }} — {{ reserva.estado }} —
+                      {{ reserva.entrada }} a {{ reserva.salida }}
+                    </li>
+                  } @empty {
+                    <li>Sin reservas activas.</li>
+                  }
+                </ul>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (vista === 'Inventario') {
+        <h1>Inventario de habitaciones</h1>
+        @if (error) {
+          <p role="alert">{{ error }}</p>
+        }
+        @if (mensaje) {
+          <p role="status">{{ mensaje }}</p>
+        }
+
+        <div class="pestanas">
+          <button [attr.aria-pressed]="!tiposVisibles" (click)="tiposVisibles = false">Habitaciones</button>
+          <button [attr.aria-pressed]="tiposVisibles" (click)="tiposVisibles = true">Tipos y tarifas</button>
+        </div>
+        <section [hidden]="!tiposVisibles">
+          <h2>{{ tipoId ? 'Editar tipo' : 'Nuevo tipo de habitación' }}</h2>
+          <form ngNativeValidate (ngSubmit)="guardarTipo()">
+            <label>Nombre <input name="nombre" [(ngModel)]="tipo.nombre" required /></label>
+            <label
+              >Capacidad
+              <input name="capacidad" type="number" min="1" step="1" [(ngModel)]="tipo.capacidad" required
+            /></label>
+            <label
+              >Tarifa por noche
+              <input name="tarifa" type="number" min="0" step="0.01" [(ngModel)]="tipo.tarifa_noche" required
+            /></label>
+            <label
+              >Amenidades, separadas por comas <input name="amenidades" [(ngModel)]="tipo.amenidades"
+            /></label>
+            <label
+              >Enlaces de imágenes, separados por comas <input name="imagenes" [(ngModel)]="tipo.imagenes"
+            /></label>
+            <button type="submit">Guardar tipo</button>
+            @if (tipoId !== null) {
+              <button type="button" (click)="cancelarTipo()">Cancelar edición</button>
+            }
+          </form>
+          <ul>
+            @for (item of tipos; track item.id) {
+              <li>
+                {{ item.nombre }} — capacidad {{ item.capacidad }} — tarifa {{ item.tarifa_noche }}
+                <button type="button" (click)="editarTipo(item)">Editar</button>
+                <button type="button" (click)="eliminar('tipos', item.id)" class="peligro">Eliminar</button>
+              </li>
+            } @empty {
+              <li>No hay tipos registrados.</li>
+            }
+          </ul>
+        </section>
+
+        <section [hidden]="tiposVisibles">
+          <h2>{{ habitacionId ? 'Editar habitación' : 'Nueva habitación' }}</h2>
+          <form ngNativeValidate (ngSubmit)="guardarHabitacion()">
+            <label>Número <input name="numero" [(ngModel)]="habitacion.numero" required /></label>
+            <label
+              >Tipo
+              <select name="tipo" [(ngModel)]="habitacion.tipo_id" required>
+                <option [ngValue]="0">Selecciona un tipo</option>
+                @for (item of tipos; track item.id) {
+                  <option [ngValue]="item.id">{{ item.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label
+              >Estado
+              <select name="estado" [(ngModel)]="habitacion.estado">
+                @for (estado of estados; track estado) {
+                  <option [value]="estado">{{ estado }}</option>
+                }
+              </select>
+            </label>
+            <button type="submit">Guardar habitación</button>
+            @if (habitacionId !== null) {
+              <button type="button" (click)="cancelarHabitacion()">Cancelar edición</button>
+            }
+          </form>
+          <ul>
+            @for (item of habitaciones; track item.id) {
+              <li class="fila">
+                <b>{{ item.numero }}</b
+                ><span>{{ item.tipo_nombre }}</span
+                ><span>{{ item.estado }}</span>
+                <button type="button" (click)="editarHabitacion(item)">Editar</button>
+                <button type="button" (click)="eliminar('habitaciones', item.id)" class="peligro">
+                  Eliminar
+                </button>
+              </li>
+            } @empty {
+              <li>No hay habitaciones registradas.</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
 </main>
+<app-version />

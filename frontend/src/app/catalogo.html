@@ -1,110 +1,271 @@
-<section aria-labelledby="titulo-catalogo">
-  <h1 id="titulo-catalogo">Habitaciones del Hotel Bahía</h1>
-  <form (ngSubmit)="buscar()">
-    <label>Entrada <input type="date" name="entrada" [(ngModel)]="entrada" (ngModelChange)="limpiarSeleccion()"></label>
-    <label>Salida <input type="date" name="salida" [(ngModel)]="salida" (ngModelChange)="limpiarSeleccion()"></label>
-    <label>Huéspedes <input type="number" name="huespedes" min="1" step="1" [(ngModel)]="huespedes" (ngModelChange)="limpiarSeleccion()"></label>
-    <label>Tipo
-      <select name="tipo" [(ngModel)]="tipo">
-        <option value="">Todos</option>
-        @for (opcion of opciones; track opcion.id) { <option [value]="opcion.id">{{ opcion.nombre }}</option> }
-      </select>
-    </label>
-    <label>Precio máximo por noche <input type="number" name="precio" min="0" step="0.01" [(ngModel)]="precioMaximo"></label>
-    <button type="submit" [disabled]="cargando">Buscar</button>
-  </form>
-  @if (error) { <p role="alert">{{ error }}</p> }
-  @if (confirmacion; as confirmada) {
-    <p role="status">Reserva {{ confirmada.estado }}. Código: {{ confirmada.codigo }} · Total: {{ confirmada.total | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
-  }
-  @if (cargando) { <p role="status">Consultando habitaciones...</p> }
-  @if (!cargando && !error && tipos.length === 0) { <p>No hay habitaciones disponibles con estos filtros.</p> }
-  <div class="tarjetas">
-    @for (tipoHabitacion of tipos; track tipoHabitacion.id) {
-      <article>
-        @if (tipoHabitacion.imagenes.length) {
-          <img [src]="tipoHabitacion.imagenes[0]" [alt]="'Habitación ' + tipoHabitacion.nombre">
-        } @else { <div class="sin-imagen">Imagen no disponible</div> }
-        <div class="detalle">
-          <h2>{{ tipoHabitacion.nombre }}</h2>
-          <p>Hasta {{ tipoHabitacion.capacidad }} huéspedes</p>
-          <p>{{ tipoHabitacion.tarifa_noche | currency:'COP':'symbol-narrow':'1.0-2' }} por noche</p>
-          <p>{{ tipoHabitacion.habitaciones_disponibles }} disponibles</p>
-          <p>Amenidades: {{ tipoHabitacion.amenidades.join(', ') || 'Sin amenidades registradas' }}</p>
-          <button type="button" (click)="seleccionarTipo(tipoHabitacion)">Ver habitaciones</button>
-        </div>
-      </article>
-    }
-  </div>
-  @if (tipoSeleccionado) {
-    <section aria-labelledby="habitaciones-disponibles">
-      <h2 id="habitaciones-disponibles">Habitaciones {{ tipoSeleccionado }}</h2>
-      @if (cargandoHabitaciones) { <p role="status">Consultando habitaciones...</p> }
-      @if (!cargandoHabitaciones && habitaciones.length === 0 && !error) { <p>No hay habitaciones disponibles para esas fechas.</p> }
-      @if (habitaciones.length) {
-        <label>Selecciona una habitación
-          <select [(ngModel)]="habitacionSeleccionada">
-            <option value="">Selecciona una habitación</option>
-            @for (habitacion of habitaciones; track habitacion.id) {
-              <option [value]="habitacion.id">{{ habitacion.numero }}</option>
+@if (vista === 'Inicio') {
+  <section class="hero" [class.noche]="foto">
+    <div class="interior">
+      <small>Hotel Bahía</small>
+      <h1>El arte de <em>descansar</em></h1>
+      <button class="explorar" (click)="verSalas()">Explorar habitaciones <bh-icon /></button>
+    </div>
+    <div class="slides">
+      <span>0{{ foto + 1 }} <i></i> 02</span>
+      <button aria-label="Foto anterior" (click)="foto = 1 - foto"><bh-icon /></button>
+      <button aria-label="Foto siguiente" (click)="foto = 1 - foto"><bh-icon /></button>
+    </div>
+  </section>
+  <div class="ancho" id="salas">
+    <form class="busqueda" (ngSubmit)="buscar(); verSalas()" ngNativeValidate>
+      <label
+        ><bh-icon name="date" />Entrada<input
+          type="date"
+          name="entrada"
+          [(ngModel)]="entrada"
+          (ngModelChange)="limpiarSeleccion()"
+      /></label>
+      <label
+        ><bh-icon name="date" />Salida<input
+          type="date"
+          name="salida"
+          [(ngModel)]="salida"
+          (ngModelChange)="limpiarSeleccion()"
+      /></label>
+      <label
+        ><bh-icon name="guests" />Huéspedes<input
+          type="number"
+          name="huespedes"
+          min="1"
+          step="1"
+          [(ngModel)]="huespedes"
+          (ngModelChange)="limpiarSeleccion()"
+      /></label>
+      <button [disabled]="cargando">
+        <bh-icon name="search" />{{ cargando ? 'Buscando…' : 'Buscar disponibilidad' }}
+      </button>
+    </form>
+    <div class="cabecera">
+      <div>
+        <small>Estancias</small>
+        <h2>Habitaciones</h2>
+      </div>
+      <button class="borde" [attr.aria-expanded]="filtros" (click)="filtros = !filtros">
+        <bh-icon name="filter" />Filtros {{ tipo || precioMaximo !== null ? '· Activos' : '' }}
+      </button>
+    </div>
+    @if (filtros) {
+      <form ngNativeValidate (ngSubmit)="buscar()">
+        <label
+          >Tipo
+          <select name="tipo" [(ngModel)]="tipo">
+            <option value="">Todos</option>
+            @for (opcion of opciones; track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
             }
           </select>
         </label>
-        @if (habitacionElegida; as elegida) {
-          <div aria-label="Resumen de tarifa">
-            <p>{{ elegida.noches }} noches · {{ elegida.noches_temporada_alta }} en temporada alta</p>
-            <p>Subtotal: {{ elegida.subtotal | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
-            <p>Recargo de diciembre (20 %): {{ elegida.recargo | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
-            <p>Total estimado: {{ elegida.total | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
-            <label>Nombre del huésped <input type="text" maxlength="120" [(ngModel)]="nombreHuesped"></label>
-            <label><input type="checkbox" [(ngModel)]="guardarPendiente"> Guardar como pendiente</label>
-            @if (auth.usuario()) {
-              <button type="button" (click)="confirmarReserva()" [disabled]="reservando">Crear reserva</button>
-            } @else { <p>Inicia sesión para crear una reserva.</p> }
+        <label
+          >Precio máximo por noche
+          <input type="number" name="precio" min="0" step="0.01" [(ngModel)]="precioMaximo"
+        /></label>
+        <button>Aplicar filtros</button
+        ><button type="button" class="texto" (click)="tipo = ''; precioMaximo = null; buscar()">
+          Limpiar filtros
+        </button>
+      </form>
+    }
+    @if (error && !reserva.open) {
+      <p role="alert">{{ error }}</p>
+    }
+    @if (confirmacion; as confirmada) {
+      <p role="status">
+        Reserva {{ confirmada.estado }}. Código: {{ confirmada.codigo }} · Total:
+        {{ confirmada.total | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+      </p>
+    }
+    @if (cargando) {
+      <p role="status">Consultando habitaciones...</p>
+    }
+    @if (!cargando && !error && tipos.length === 0) {
+      <p>No hay habitaciones disponibles con estos filtros.</p>
+    }
+    <div class="tarjetas">
+      @for (tipoHabitacion of tipos; track tipoHabitacion.id) {
+        <article>
+          @if (tipoHabitacion.imagenes.length) {
+            <img
+              loading="lazy"
+              [src]="tipoHabitacion.imagenes[0]"
+              [alt]="'Habitación ' + tipoHabitacion.nombre"
+            />
+          } @else {
+            <div class="sin-imagen">Imagen no disponible</div>
+          }
+          <div class="detalle">
+            <h2>{{ tipoHabitacion.nombre }}</h2>
+            <p>
+              {{ tipoHabitacion.capacidad }} {{ tipoHabitacion.capacidad === 1 ? 'huésped' : 'huéspedes' }}
+            </p>
+            <p>{{ tipoHabitacion.tarifa_noche | currency: 'COP' : 'symbol-narrow' : '1.0-2' }} por noche</p>
+            <p>{{ tipoHabitacion.habitaciones_disponibles }} disponibles</p>
+            <p>{{ tipoHabitacion.amenidades.join(' · ') || 'Sin amenidades registradas' }}</p>
+            <button type="button" (click)="elegir(tipoHabitacion, reserva)">
+              Elegir habitación <bh-icon />
+            </button>
           </div>
-        }
+        </article>
       }
-    </section>
+    </div>
+
+    <dialog #reserva aria-label="Reserva de habitación" (close)="limpiarSeleccion(); error = ''">
+      <button class="cerrar" aria-label="Cerrar" (click)="reserva.close()"><bh-icon name="close" /></button>
+      <small>Tu estancia</small>
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
+      @if (tipoSeleccionado) {
+        <section aria-labelledby="habitaciones-disponibles">
+          <h2 id="habitaciones-disponibles">{{ tipoSeleccionado }}</h2>
+          @if (cargandoHabitaciones) {
+            <p role="status">Consultando habitaciones...</p>
+          }
+          @if (!cargandoHabitaciones && habitaciones.length === 0 && !error) {
+            <p>No hay habitaciones disponibles para esas fechas.</p>
+          }
+          @if (habitaciones.length) {
+            <label
+              >Selecciona una habitación
+              <select [(ngModel)]="habitacionSeleccionada">
+                <option value="">Selecciona una habitación</option>
+                @for (habitacion of habitaciones; track habitacion.id) {
+                  <option [value]="habitacion.id">{{ habitacion.numero }}</option>
+                }
+              </select>
+            </label>
+            @if (habitacionElegida; as elegida) {
+              <div aria-label="Resumen de tarifa">
+                <p>{{ elegida.noches }} noches · {{ elegida.noches_temporada_alta }} en temporada alta</p>
+                <p>Subtotal: {{ elegida.subtotal | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</p>
+                <p>
+                  Recargo de diciembre (20 %):
+                  {{ elegida.recargo | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+                </p>
+                <p>Total estimado: {{ elegida.total | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}</p>
+                <label
+                  >Nombre del huésped <input type="text" maxlength="120" [(ngModel)]="nombreHuesped"
+                /></label>
+                <label><input type="checkbox" [(ngModel)]="guardarPendiente" /> Guardar como pendiente</label>
+                @if (auth.usuario()) {
+                  <button type="button" (click)="finalizar(reserva)" [disabled]="reservando">
+                    Crear reserva
+                  </button>
+                } @else {
+                  <button (click)="acceder.emit()">Iniciar sesión para reservar</button>
+                }
+              </div>
+            }
+          }
+        </section>
+      }
+    </dialog>
+  </div>
+}
+@if (vista === 'Reservas' && auth.usuario()) {
+  <h1>{{ auth.personal() ? 'Reservas' : 'Mi reserva' }}</h1>
+  <label
+    >Código de reserva<input
+      [ngModel]="codigoGestion"
+      (ngModelChange)="usarCodigo($event)"
+      [disabled]="procesandoGestion || procesandoCancelacion"
+  /></label>
+  @if (error) {
+    <p role="alert">{{ error }}</p>
   }
-  @if (auth.usuario()) {
+  <section aria-labelledby="titulo-gestion">
+    <h2 id="titulo-gestion">Gestión de reservas</h2>
+    <button
+      type="button"
+      (click)="gestionarReserva('confirmar')"
+      [disabled]="procesandoGestion || !codigoGestion.trim()"
+    >
+      Confirmar pendiente
+    </button>
+    @if (auth.personal()) {
+      <button
+        type="button"
+        (click)="gestionarReserva('iniciar')"
+        [disabled]="procesandoGestion || !codigoGestion.trim()"
+      >
+        Check-in
+      </button>
+      <button
+        type="button"
+        (click)="gestionarReserva('finalizar')"
+        [disabled]="procesandoGestion || !codigoGestion.trim()"
+      >
+        Check-out
+      </button>
+      <h3>Cambio de habitación</h3>
+      <button type="button" (click)="cargarDestinos()" [disabled]="procesandoGestion">
+        Consultar habitaciones disponibles
+      </button>
+      <label
+        >Nueva habitación
+        <select [(ngModel)]="destinoId" [disabled]="procesandoGestion">
+          <option value="">Selecciona una habitación</option>
+          @for (destino of destinos; track destino.id) {
+            <option [value]="destino.id">{{ destino.numero }} — {{ destino.tipo_nombre }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        (click)="cambiarHabitacion()"
+        [disabled]="procesandoGestion || !codigoGestion.trim() || !destinoId"
+      >
+        Cambiar habitación
+      </button>
+      <button
+        type="button"
+        (click)="descargarCuenta()"
+        [disabled]="procesandoGestion || !codigoGestion.trim()"
+      >
+        Descargar cuenta PDF
+      </button>
+    }
+    @if (errorGestion) {
+      <p role="alert">{{ errorGestion }}</p>
+    }
+    @if (estadoGestion) {
+      <p role="status">Estado de la reserva: {{ estadoGestion }}</p>
+    }
+  </section>
   <section aria-labelledby="titulo-cancelacion">
     <h2 id="titulo-cancelacion">Cancelar reserva</h2>
-    <p>La entrada es a las 3:00 p. m. en horario de Colombia. La cancelación es gratuita hasta 48 horas antes; después tiene un cargo del 10 %.</p>
-    <label>Código de reserva
-      <input type="text" [(ngModel)]="codigoCancelacion" (ngModelChange)="propuestaCancelacion = null; resultadoCancelacion = null" [disabled]="procesandoCancelacion">
-    </label>
-    <button type="button" (click)="consultarCancelacion()" [disabled]="procesandoCancelacion || !codigoCancelacion.trim()">Consultar cargo</button>
+    <p>
+      La entrada es a las 3:00 p. m. en horario de Colombia. La cancelación es gratuita hasta 48 horas antes;
+      después tiene un cargo del 10 %.
+    </p>
+
+    <button
+      type="button"
+      (click)="consultarCancelacion()"
+      [disabled]="procesandoCancelacion || !codigoCancelacion.trim()"
+    >
+      Consultar cargo
+    </button>
     @if (propuestaCancelacion; as propuesta) {
-      <p>Estado: {{ propuesta.estado }} · Cargo de cancelación: {{ propuesta.cargo | currency:'COP':'symbol-narrow':'1.0-2' }}</p>
+      <p>
+        Estado: {{ propuesta.estado }} · Cargo de cancelación:
+        {{ propuesta.cargo | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+      </p>
       @if (propuesta.estado !== 'Cancelada') {
-        <button type="button" (click)="cancelarReserva()" [disabled]="procesandoCancelacion">Aceptar cargo y cancelar reserva</button>
+        <button class="peligro" type="button" (click)="cancelarReserva()" [disabled]="procesandoCancelacion">
+          Aceptar cargo y cancelar reserva
+        </button>
       }
     }
     @if (resultadoCancelacion; as cancelada) {
-      <p role="status">Reserva cancelada. Cargo registrado: {{ cancelada.cargo | currency:'COP':'symbol-narrow':'1.0-2' }}.</p>
+      <p role="status">
+        Reserva cancelada. Cargo registrado:
+        {{ cancelada.cargo | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}.
+      </p>
     }
   </section>
-  }
-  @if (auth.usuario()) {
-  <section aria-labelledby="titulo-gestion">
-    <h2 id="titulo-gestion">Gestión de reservas</h2>
-    <label>Código de reserva <input type="text" [(ngModel)]="codigoGestion" (ngModelChange)="estadoGestion = ''; errorGestion = ''" [disabled]="procesandoGestion"></label>
-    <button type="button" (click)="gestionarReserva('confirmar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Confirmar pendiente</button>
-    @if (auth.personal()) {
-    <button type="button" (click)="gestionarReserva('iniciar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-in</button>
-    <button type="button" (click)="gestionarReserva('finalizar')" [disabled]="procesandoGestion || !codigoGestion.trim()">Check-out</button>
-    <button type="button" (click)="cargarDestinos()" [disabled]="procesandoGestion">Consultar habitaciones disponibles</button>
-    <label>Nueva habitación
-      <select [(ngModel)]="destinoId" [disabled]="procesandoGestion">
-        <option value="">Selecciona una habitación</option>
-        @for (destino of destinos; track destino.id) { <option [value]="destino.id">{{ destino.numero }} — {{ destino.tipo_nombre }}</option> }
-      </select>
-    </label>
-    <button type="button" (click)="cambiarHabitacion()" [disabled]="procesandoGestion || !codigoGestion.trim() || !destinoId">Cambiar habitación</button>
-    <button type="button" (click)="descargarCuenta()" [disabled]="procesandoGestion || !codigoGestion.trim()">Descargar cuenta PDF</button>
-    }
-    @if (errorGestion) { <p role="alert">{{ errorGestion }}</p> }
-    @if (estadoGestion) { <p role="status">Estado de la reserva: {{ estadoGestion }}</p> }
-  </section>
-  }
-</section>
+}
