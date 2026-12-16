@@ -50,16 +50,33 @@ export class RecepcionController {
       margin: 50,
       info: { Title: 'Cuenta Hotel Bahía' },
     });
-    pdf.fontSize(20).text('Hotel Bahía');
-    pdf.fontSize(14).text('Cuenta de hospedaje y consumos');
-    pdf.moveDown().fontSize(11);
+    const verde = '#123d3d';
+    const dorado = '#946733';
+    pdf.rect(0, 0, pdf.page.width, 115).fill('#092e30');
+    pdf
+      .fillColor('#ffffff')
+      .font('Times-Roman')
+      .fontSize(25)
+      .text('Hotel Bahía');
+    pdf
+      .fillColor('#e6c995')
+      .font('Helvetica')
+      .fontSize(11)
+      .text('CUENTA DE HOSPEDAJE Y CONSUMOS');
+    pdf.y = 140;
+    pdf.fillColor(verde).fontSize(11);
     pdf.text(`Reserva: ${cuenta.codigo}`);
     pdf.text(`Huésped: ${cuenta.nombre || 'Sin registrar'}`);
     pdf.text(`Habitación actual: ${cuenta.habitacion}`);
     pdf.text(`Estancia: ${cuenta.entrada} a ${cuenta.salida}`);
     pdf.text(`Estado: ${cuenta.estado}`);
-    pdf.moveDown().fontSize(13).text('Consumos de minibar');
-    pdf.fontSize(11);
+    pdf
+      .moveDown()
+      .fillColor(dorado)
+      .font('Helvetica-Bold')
+      .fontSize(13)
+      .text('Consumos de minibar');
+    pdf.fillColor(verde).font('Helvetica').fontSize(11);
     if (!cuenta.detalle.length) pdf.text('Sin consumos registrados.');
     for (const item of cuenta.detalle)
       pdf.text(
@@ -67,7 +84,12 @@ export class RecepcionController {
       );
     pdf.moveDown().text(`Hospedaje: COP ${cuenta.hospedaje}`);
     pdf.text(`Consumos: COP ${cuenta.consumos}`);
-    pdf.font('Helvetica-Bold').text(`Total: COP ${cuenta.total}`);
+    pdf
+      .moveDown(0.4)
+      .fillColor(verde)
+      .font('Helvetica-Bold')
+      .fontSize(13)
+      .text(`Total: COP ${cuenta.total}`);
     pdf.end();
     return new StreamableFile(pdf, {
       type: 'application/pdf',
