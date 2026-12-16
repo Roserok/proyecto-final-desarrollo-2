@@ -1,0 +1,65 @@
+name: Recuperar versión en Railway
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit completo de la versión anterior (40 caracteres)
+        required: true
+        type: string
+      compatibilidad_verificada:
+        description: Confirmo que revisé la compatibilidad de la base de datos
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: despliegue-railway
+  cancel-in-progress: false
+
+jobs:
+  recuperar:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMMIT: ${{ inputs.commit }}
+      COMPATIBILIDAD_VERIFICADA: ${{ inputs.compatibilidad_verificada }}
+      RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+      RAILWAY_BACKEND_SERVICE_ID: ${{ vars.RAILWAY_BACKEND_SERVICE_ID }}
+      RAILWAY_FRONTEND_SERVICE_ID: ${{ vars.RAILWAY_FRONTEND_SERVICE_ID }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verificar versión y migraciones
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$COMPATIBILIDAD_VERIFICADA" == 'true' ]] || { echo 'Debes revisar y confirmar la compatibilidad de la base de datos.'; exit 1; }
+          [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]] || { echo 'Indica un commit completo válido.'; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" HEAD || { echo 'El commit debe pertenecer al historial de main.'; exit 1; }
+          [[ "$COMMIT" != "$(git rev-parse HEAD)" ]] || { echo 'Selecciona una versión anterior a main.'; exit 1; }
+          git merge-base --is-ancestor 591f456 "$COMMIT" || { echo 'La versión es anterior a la integración de Railway y Neon.'; exit 1; }
+          echo 'Diferencias de migraciones: revisadas por quien inició la recuperación.'
+          git diff --stat "$COMMIT" HEAD -- backend/db/migrations
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Comprobar que existe la imagen anterior
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          docker buildx imagetools inspect "ghcr.io/$repo:$COMMIT" >/dev/null
+      - name: Recuperar y comprobar servicios
+        run: node scripts/recuperar-railway.mjs
