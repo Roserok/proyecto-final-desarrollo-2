@@ -143,3 +143,7 @@ La etiqueta activa GitHub Actions, que publica una release con notas generadas,
 un ZIP del código registrado en Git y `SHA256SUMS.txt`. Comprueba el resultado
 en la sección Releases de GitHub. El comando del ejemplo corresponde a la entrega final y debe ejecutarse una vez que todos los cambios estén integrados y revisados.
 
+## Uso de inteligencia artificial
+
+Para el desarrollo de este proyecto usamos ChatGPT de OpenAI como herramienta de apoyo en la planificación de tareas, la revisión de código, la identificación de errores y la preparación de pruebas.
+
