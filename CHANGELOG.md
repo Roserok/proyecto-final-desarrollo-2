@@ -3,6 +3,15 @@
 Los cambios del proyecto se documentan aquí por versión, siguiendo el formato de
 versionado semántico: mayor.menor.parche.
 
+## 0.3.0
+
+- Gestión de dotación, existencias bajas y consumos de minibar por habitación.
+- Operaciones de recepción, cambios de habitación y cuenta de hospedaje en PDF.
+- Panel administrativo con ocupación diaria, cuentas registradas y reservas por estado.
+- Despliegue continuo con imágenes identificadas por commit y comprobaciones de disponibilidad.
+- Métricas, registros estructurados y recuperación manual de una versión anterior.
+- Nuevo diseño y navegación para huéspedes y personal del hotel.
+
 ## 0.2.0
 
 - Disponibilidad por fechas y calendario mensual de ocupación para recepción.
