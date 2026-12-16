@@ -1,17 +1,30 @@
 # Hotel Bahía
 
-Proyecto final de Desarrollo de Software II: sistema de gestión hotelera.
+Proyecto final de Desarrollo de Software II: sistema web para consultar habitaciones, gestionar reservas y apoyar las operaciones del Hotel Bahía.
 
-## Tecnologías previstas
+**Aplicación publicada:** [Hotel Bahía](https://proyecto-final-desarrollo-2-production.up.railway.app).
+
+## Funciones principales
+
+- Catálogo con imágenes, tarifas, amenidades y filtros; consulta de disponibilidad y calendario mensual.
+- Reservas con validación de fechas y capacidad, cálculo de tarifa, estados y cancelación. La cancelación es gratuita hasta 48 horas antes de la entrada.
+- Inventario de tipos y habitaciones, dotación, alerta de existencias bajas y registro de consumos de minibar.
+- Recepción con check-in, check-out, cambio de habitación y descarga de la cuenta en PDF.
+- Panel administrativo con ocupación diaria, reservas por estado e ingresos registrados. Los valores del panel son cargos registrados, no pagos confirmados.
+- Inicio de sesión con permisos para huésped, recepcionista y administrador.
+
+## Tecnologías
 
 - Frontend: Angular.
 - Backend: NestJS.
 - Base de datos: PostgreSQL.
-- Integración y despliegue: GitHub Actions, GHCR y Render.
+- Integración y despliegue: GitHub Actions, GitHub Container Registry (GHCR), Railway y Neon.
 
-## Estado
+## Entorno publicado
 
-El backend usa PostgreSQL para almacenar tipos de habitación y habitaciones.
+El frontend y el backend se ejecutan en servicios de Railway y usan PostgreSQL en Neon. El proyecto se despliega después de las comprobaciones de CI cuando el despliegue está habilitado. La base de datos publicada es independiente de la base local de Docker Compose.
+
+La API ofrece `/health`, `/version` y `/metrics`. El frontend muestra la versión y el commit del backend en ejecución. El monitor externo se ejecuta desde GitHub Actions y la guía de despliegue explica cómo habilitarlo y recuperar una versión anterior.
 
 ## Ejecución local
 
@@ -86,16 +99,30 @@ Las migraciones se aplican una sola vez. En una base nueva la semilla crea tres 
 
 Desde la raíz, construye la imagen con `docker build -f backend/Dockerfile -t hotel-bahia-backend:local .`. La imagen ejecuta el backend como usuario sin privilegios y comprueba `/health`, que responde correctamente cuando PostgreSQL está disponible.
 
-La API necesita `JWT_SECRET` y las variables de conexión de PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`). Pásalas al ejecutar el contenedor, sin incluirlas en la imagen. Para conectarse a PostgreSQL en la red de Compose, usa `PGHOST=db` y `PGPORT=5432`; el puerto del backend es `3000` por defecto y se puede cambiar con `PORT`.
+La API necesita `JWT_SECRET` y una conexión a PostgreSQL, que puede configurarse con `DATABASE_URL` o con las variables `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`. Pásalas al ejecutar el contenedor, sin incluirlas en la imagen. Para conectarse a PostgreSQL en la red de Compose, usa `PGHOST=db` y `PGPORT=5432`; el puerto del backend es `3000` por defecto y se puede cambiar con `PORT`.
 
 Antes de iniciar la API manualmente con una base nueva, ejecuta las migraciones con `node db/run.mjs migrate` dentro de un contenedor de esta imagen conectado a la base y con las mismas variables. Para cargar los datos de ejemplo, usa `node db/run.mjs seed`. Compose ejecuta ambos pasos automáticamente.
 
-Desde la raíz puedes verificar la distribución y después detener PostgreSQL conservando los datos:
+## Pruebas
+
+La integración continua ejecuta ESLint, pruebas unitarias, pruebas del frontend y pruebas de integración con una base PostgreSQL de prueba. También verifica la cobertura de ramas del backend y la reserva simultánea de una habitación.
+
+Para ejecutar las pruebas unitarias y de cobertura del backend, después de instalar sus dependencias:
 
 ```bash
-docker compose exec db psql -U hotel_local -d hotel_bahia -c "SELECT t.nombre, count(h.id) FROM tipos_habitacion t LEFT JOIN habitaciones h ON h.tipo_id = t.id GROUP BY t.nombre ORDER BY t.nombre;"
-docker compose stop db
+cd backend
+npm run lint:check
+npm run test:cov -- --runInBand
 ```
+
+Para ejecutar las pruebas del frontend, en otra terminal:
+
+```bash
+cd frontend
+npm test -- --watch=false
+```
+
+Las pruebas de integración necesitan una base de datos de prueba con las migraciones y los datos iniciales aplicados. En GitHub Actions se crea una base temporal para ejecutarlas con `npm run test:e2e -- --runInBand`.
 
 ## Publicación de versiones
 
@@ -108,13 +135,11 @@ versión en `main` y crea y sube una etiqueta sobre el commit de la entrega:
 ```bash
 git switch main
 git pull --ff-only
-git tag -a v0.2.0 -m "Segunda entrega"
-git push origin v0.2.0
+git tag -a v1.0.0 -m "Entrega final"
+git push origin v1.0.0
 ```
 
 La etiqueta activa GitHub Actions, que publica una release con notas generadas,
 un ZIP del código registrado en Git y `SHA256SUMS.txt`. Comprueba el resultado
-en la sección Releases de GitHub. Las etiquetas existentes, incluida `v0.1.0`,
-no activan este flujo de forma retroactiva. El proyecto debe contar con al menos
-tres releases durante su desarrollo.
+en la sección Releases de GitHub. El comando del ejemplo corresponde a la entrega final y debe ejecutarse una vez que todos los cambios estén integrados y revisados.
 
